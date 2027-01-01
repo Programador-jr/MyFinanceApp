@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "frontend-design": {
+      "commit": "36abe948667d65c3f0143b56dc91583bf665073a",
+      "computedHash": "a7c81a25c7ea1972f7049cd0282545c72ae92237c1b45ba7b1370fab498f5f9b",
+      "skillPath": "packages/playground/.agents/skills/frontend-design/SKILL.md",
+      "source": "vercel-labs/agent-eval",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -4,15 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#111111">
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">  
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <title>MyFinance - Categorias</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <link href="assets/css/navbar.css" rel="stylesheet" />
-  <link href="assets/css/categories.css" rel="stylesheet" />
-  <link href="assets/css/light-mode.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/categories.css?v=42" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
 </head>
 
 <body>
@@ -24,63 +31,11 @@
     style="z-index: 1055; width: 90%; max-width: 420px;"
   ></div>
 
-  <div class="modal fade" id="inviteModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-sm modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h6 class="modal-title">
-            <i class="fa-solid fa-people-roof"></i> C&oacute;digo da fam&iacute;lia
-          </h6>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-
-        <div class="modal-body">
-          <div class="mb-2">
-            <label class="form-label small">C&oacute;digo</label>
-            <input id="inviteCodeInput" class="form-control invite-code-input" readonly />
-          </div>
-
-          <div class="d-flex gap-2">
-            <button id="copyInviteBtn" class="btn btn-outline-primary " type="button">
-              <i class="fa-regular fa-copy"></i> Copiar
-            </button>
-            <button id="regenInviteBtn" class="btn btn-outline-danger " type="button">
-              <i class="fa-solid fa-rotate"></i> Gerar novo
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="fa-solid fa-right-from-bracket text-danger me-2"></i> Confirmar sa&iacute;da
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-
-        <div class="modal-body">
-          <p>Tem certeza que deseja sair do MyFinance?</p>
-          <p class="text-muted small">Voc&ecirc; ser&aacute; desconectado e redirecionado para a p&aacute;gina de login.</p>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="container mt-4">
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-      <h3 class="mb-0">
-        <i class="fa-solid fa-tags"></i> Categorias
-      </h3>
+      <h1 class="mf-page-title mb-0">
+        <i class="fa-solid fa-tags" aria-hidden="true"></i> Categorias
+      </h1>
 
       <div class="d-flex flex-column flex-sm-row gap-2">
         <button class="btn btn-primary btn-cta-gradient" id="openCreateCategoryBtn" type="button">
@@ -90,7 +45,7 @@
     </div>
     <div class="card p-4 shadow-sm">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h5 class="mb-0">Lista de categorias</h5>
+        <h2 class="h5 mb-0">Lista de categorias</h2>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span id="categoriesCountBadge" class="categories-count-badge">0 categorias</span>
           <select id="categoriesFilterSelect" class="form-select categories-filter-select" aria-label="Filtrar categorias">
@@ -138,7 +93,7 @@
       </div>
       <div id="categoriesEmptyState" class="empty-state d-none">
         <i class="fa-solid fa-tags"></i>
-        <h6>Nenhuma categoria encontrada</h6>
+        <h3 class="h6">Nenhuma categoria encontrada</h3>
       </div>
     </div>
   </div>
@@ -147,26 +102,28 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-tags text-primary me-2"></i>
             <span id="categoryEditorTitle">Nova categoria</span>
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">Nome</label>
+            <label class="form-label" for="categoryNameInput">Nome</label>
             <input type="text" class="form-control" id="categoryNameInput" placeholder="Ex: Alimenta&ccedil;&atilde;o" />
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Tipo</label>
+            <label class="form-label" for="categoryTypeSelect">Tipo</label>
             <select class="form-select" id="categoryTypeSelect">
               <option value="income">Entrada</option>
               <option value="expense">Sa&iacute;da</option>
             </select>
           </div>
+
+          <div id="categoryVisualPicker" class="mb-2"></div>
 
           <div class="small text-muted" id="categoryEditorHint" style="display:none;">
             Categorias do sistema n&atilde;o podem ser editadas.
@@ -187,10 +144,10 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i> Confirmar exclus&atilde;o
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
@@ -206,15 +163,16 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/idleLogout.js"></script>
-  <script src="js/categories.js"></script>
-  <script src="js/loadNavbar.js"></script>
-  <script src="js/profileMenu.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/config.js?v=38"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/categoryIcons.js?v=42"></script>
+  <script src="js/categories.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
 </body>
 </html>
 

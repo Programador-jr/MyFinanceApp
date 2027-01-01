@@ -1,78 +1,92 @@
-const express = require('express');
-const path = require('path');
-const fs = require('fs');
-require('dotenv').config();
+require("dotenv").config();
+const os = require("node:os");
+const app = require("./src/app");
+const connectDB = require("./src/config/database");
 
-const app = express();
-const PORT = process.env.PORT;
-const IP_ADDRESS = process.env.IP_ADDRESS;
+const PORT = Number(process.env.PORT) || 5000;
+const RAW_IP = String(process.env.IP_ADDRESS || process.env.IP_ADRESS || "auto").trim();
+const AUTO_HOST_VALUES = new Set(["", "auto", "0.0.0.0", "::", "*"]);
 
-app.use(express.static(path.join(__dirname, 'public')));
+function getLocalNetworkIps() {
+  const interfaces = os.networkInterfaces();
+  const ips = [];
 
-const PROFILE_COLORS_FILE = path.join(__dirname, 'profile-colors.json');
-const DEFAULT_PROFILE_COLORS = {
-  default: 'blue',
-  colors: [
-    { key: 'blue', label: 'Azul', hex: '#3b82f6' },
-    { key: 'purple', label: 'Roxo', hex: '#4a24a3' },
-    { key: 'yellow', label: 'Amarelo', hex: '#f59e0b' },
-    { key: 'red', label: 'Vermelho', hex: '#ef4444' }
-  ]
-};
-
-function sanitizeProfileColorsConfig(raw) {
-  if (!raw || typeof raw !== 'object') return DEFAULT_PROFILE_COLORS;
-
-  const inputColors = Array.isArray(raw.colors) ? raw.colors : [];
-  const normalizedColors = inputColors
-    .map((item) => {
-      const key = String(item?.key || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-      const hex = String(item?.hex || '').trim();
-      const label = String(item?.label || '').trim();
-      if (!key || !/^#([0-9a-fA-F]{6})$/.test(hex)) return null;
-      return { key, hex, label: label || hex };
-    })
-    .filter(Boolean);
-
-  if (!normalizedColors.length) return DEFAULT_PROFILE_COLORS;
-
-  const defaultKeyRaw = String(raw.default || '').trim().toLowerCase();
-  const defaultKey = normalizedColors.some((color) => color.key === defaultKeyRaw)
-    ? defaultKeyRaw
-    : normalizedColors[0].key;
-
-  return { default: defaultKey, colors: normalizedColors };
-}
-
-function loadProfileColorsConfig() {
-  try {
-    const raw = fs.readFileSync(PROFILE_COLORS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return sanitizeProfileColorsConfig(parsed);
-  } catch {
-    return DEFAULT_PROFILE_COLORS;
+  for (const entries of Object.values(interfaces)) {
+    for (const info of entries || []) {
+      const isIPv4 = info.family === "IPv4" || info.family === 4;
+      if (isIPv4 && !info.internal && info.address) {
+        ips.push(info.address);
+      }
+    }
   }
+
+  return [...new Set(ips)];
 }
 
-app.get('/config.js', (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.type('application/javascript');
-  const profileColors = loadProfileColorsConfig();
-  res.send(
-    `window.__API_URL__ = ${JSON.stringify(process.env.API_URL || '')};\n` +
-    `window.__MF_PROFILE_COLORS = ${JSON.stringify(profileColors)};`
-  );
-});
+function logStartupUrls(port, boundHost = null) {
+  const localUrl = `http://localhost:${port}`;
+  console.log(`MyFinance (App + API) rodando:`);
 
-app.get('/config.json', (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.json({ apiUrl: process.env.API_URL || '' });
-});
+  if (boundHost && !AUTO_HOST_VALUES.has(boundHost.toLowerCase())) {
+    console.log(`  Endereço: http://${boundHost}:${port}`);
+    console.log(`  API:      http://${boundHost}:${port}/api`);
+    return;
+  }
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+  console.log(`  Local:    ${localUrl}`);
+  const networkIps = getLocalNetworkIps();
+  networkIps.forEach((ip) => {
+    console.log(`  Rede:     http://${ip}:${port}`);
+  });
+  console.log(`  API:      ${localUrl}/api`);
+}
 
-app.listen(PORT, IP_ADDRESS, () => {
-  console.log(`Frontend rodando em http://${IP_ADDRESS}:${PORT}`);
-});
+if (require.main === module) {
+  if (process.env.MONGO_URI) {
+    connectDB()
+      .then(() => {
+        console.log("MongoDB conectado com sucesso");
+        require("./src/services/scheduler.service").start();
+      })
+      .catch((err) => {
+        console.error("Initial MongoDB connection failed:", err.message);
+      });
+  } else {
+    console.warn("Aviso: MONGO_URI não configurado no .env. Rotas /api exigirão MongoDB.");
+  }
+
+  const useAutoHost = AUTO_HOST_VALUES.has(RAW_IP.toLowerCase());
+  let server;
+
+  if (useAutoHost) {
+    // Bind only by PORT (dual-stack all interfaces): works on localhost AND current LAN IP automatically
+    server = app.listen(PORT, () => logStartupUrls(PORT));
+  } else {
+    server = app.listen(PORT, RAW_IP, () => logStartupUrls(PORT, RAW_IP));
+    server.on("error", (err) => {
+      if (err && err.code === "EADDRNOTAVAIL") {
+        console.warn(`IP_ADDRESS (${RAW_IP}) indisponível nesta rede. Alternando para modo automático na porta ${PORT}.`);
+        server = app.listen(PORT, () => logStartupUrls(PORT));
+        return;
+      }
+      throw err;
+    });
+  }
+
+  // Hosts like ShardCloud stop the container with SIGTERM on restart/deploy
+  const shutdown = (signal) => {
+    console.log(`${signal} recebido, encerrando...`);
+    require("./src/services/scheduler.service").stop();
+    server.close(() => {
+      require("mongoose")
+        .disconnect()
+        .catch(() => {})
+        .finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(0), 8000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}
+
+module.exports = app;

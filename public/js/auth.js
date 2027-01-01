@@ -21,6 +21,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("loginForm");
   if (!form) return;
 
+  // Convite pendente (aberto por link): avisa e leva para a família após o login.
+  const pendingInvite = window.MFInvite?.get?.() || "";
+  const inviteNotice = document.getElementById("inviteNotice");
+  if (pendingInvite && inviteNotice) {
+    document.getElementById("inviteNoticeCode").textContent = pendingInvite;
+    inviteNotice.classList.remove("d-none");
+  }
+  const afterLoginUrl = () => (window.MFInvite?.get?.() ? "family.html" : "dashboard.html");
+
   const submitBtn = form.querySelector(".btn-auth");
 
   const emailInput = document.getElementById("email");
@@ -55,11 +64,20 @@ document.addEventListener("DOMContentLoaded", () => {
   if (savedEmail && emailInput) {
     emailInput.value = savedEmail;
     rememberCheckbox?.classList.add("checked");
+    rememberMe?.setAttribute("aria-checked", "true");
   }
 
   if (rememberMe && rememberCheckbox) {
-    rememberMe.addEventListener("click", () => {
-      rememberCheckbox.classList.toggle("checked");
+    const toggleRemember = () => {
+      const checked = rememberCheckbox.classList.toggle("checked");
+      rememberMe.setAttribute("aria-checked", checked ? "true" : "false");
+    };
+    rememberMe.addEventListener("click", toggleRemember);
+    rememberMe.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        toggleRemember();
+      }
     });
   }
 
@@ -118,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showAlert("Login realizado com sucesso!", "success", "check-circle");
 
       setTimeout(() => {
-        window.location.href = "dashboard.html";
+        window.location.href = afterLoginUrl();
       }, 800);
     } catch (err) {
       showAlert(err.message || "Email ou senha inválidos", "danger", "triangle-exclamation");
@@ -126,6 +144,40 @@ document.addEventListener("DOMContentLoaded", () => {
       setLoading(submitBtn, false);
     }
   });
+
+  /* =========================
+   * Perfil de teste (somente development / DEV_DEMO_MODE=1)
+   * ========================= */
+  const devDemoBtn = document.getElementById("devDemoLoginBtn");
+  if (devDemoBtn && window.__MF_DEV_DEMO__ === true) {
+    devDemoBtn.classList.remove("d-none");
+    devDemoBtn.addEventListener("click", async () => {
+      setLoading(devDemoBtn, true);
+      try {
+        const data = await apiFetch("/auth/dev-demo-login", "POST", { profile: "owner" });
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user || null));
+        if (data.user?.id) {
+          const key = `profilePrefs:${data.user.id}`;
+          localStorage.setItem(
+            key,
+            JSON.stringify({
+              name: data.user.name || "Lucas Silva",
+              avatarUrl: data.user.avatarUrl || null,
+            })
+          );
+        }
+        showAlert("Entrando no perfil de teste...", "success", "check-circle");
+        setTimeout(() => {
+          window.location.href = afterLoginUrl();
+        }, 400);
+      } catch (err) {
+        showAlert(err.message || "Não foi possível entrar no perfil de teste", "danger", "triangle-exclamation");
+      } finally {
+        setLoading(devDemoBtn, false);
+      }
+    });
+  }
 
   // Foco inicial
   emailInput?.focus();

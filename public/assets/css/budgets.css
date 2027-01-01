@@ -1,0 +1,26 @@
+.budget-summary-card {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.budget-card {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.budget-card:hover {
+  transform: translateY(-2px);
+}
+
+.budget-card.is-warning {
+  border-left: 4px solid #f59e0b;
+}
+
+.budget-card.is-exceeded {
+  border-left: 4px solid #ef4444;
+}
+
+.budget-card.is-ok {
+  border-left: 4px solid #10b981;
+}

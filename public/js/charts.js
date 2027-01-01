@@ -1,9 +1,24 @@
-﻿let incomeExpenseChart;
+let incomeExpenseChart;
 let expenseCategoryChart;
 
 let __dashboardTransactions = [];
 let __dashboardAllTransactions = [];
 let __dashboardFlowReferenceDate = null;
+let __dashboardCategoryColorMap = new Map();
+
+function setDashboardCategoryColors(categories) {
+  const map = new Map();
+  if (Array.isArray(categories)) {
+    categories.forEach((cat) => {
+      const key = String(cat?.name || "").trim().toLowerCase();
+      const color = String(cat?.color || "").trim();
+      if (key && /^#[0-9a-fA-F]{6}$/.test(color)) {
+        map.set(key, color);
+      }
+    });
+  }
+  __dashboardCategoryColorMap = map;
+}
 
 function setDashboardTransactions(transactions) {
  __dashboardTransactions = Array.isArray(transactions) ? transactions : [];
@@ -327,6 +342,19 @@ function renderIncomeExpenseChart(transactions = [], options = {}) {
     return;
   }
 
+  const isLightTheme = document.documentElement.getAttribute("data-bs-theme") === "light";
+  const tickColor = isLightTheme ? "#767e8c" : "#8b93a2";
+  const gridColor = isLightTheme ? "rgba(16, 24, 40, 0.06)" : "rgba(255, 255, 255, 0.05)";
+  const legendColor = isLightTheme ? "#4c5360" : "#a1a8b5";
+  const tooltipBg = isLightTheme ? "#ffffff" : "#181b20";
+  const tooltipBorder = isLightTheme ? "#e6e8ec" : "#2f3540";
+  const tooltipTitle = isLightTheme ? "#141517" : "#f2f3f5";
+  const tooltipBody = isLightTheme ? "#4c5360" : "#a1a8b5";
+  const incomeBg = isLightTheme ? "rgba(21, 128, 61, 0.78)" : "rgba(52, 211, 153, 0.75)";
+  const incomeBorder = isLightTheme ? "#15803d" : "#34d399";
+  const expenseBg = isLightTheme ? "rgba(194, 54, 77, 0.78)" : "rgba(248, 113, 113, 0.75)";
+  const expenseBorder = isLightTheme ? "#c2364d" : "#f87171";
+
   incomeExpenseChart = new Chart(ctx, {
     type: "bar",
     data: {
@@ -335,33 +363,58 @@ function renderIncomeExpenseChart(transactions = [], options = {}) {
         {
           label: "Receitas",
           data: incomeSeries,
-          backgroundColor: "rgba(34, 197, 94, 0.78)",
-          borderColor: "#22c55e",
-          borderWidth: 1,
-          borderRadius: 6,
+          backgroundColor: incomeBg,
+          borderColor: incomeBorder,
+          borderWidth: 0,
+          borderRadius: 5,
+          maxBarThickness: 28,
         },
         {
           label: "Despesas",
           data: expenseSeries,
-          backgroundColor: "rgba(239, 68, 68, 0.78)",
-          borderColor: "#ef4444",
-          borderWidth: 1,
-          borderRadius: 6,
+          backgroundColor: expenseBg,
+          borderColor: expenseBorder,
+          borderWidth: 0,
+          borderRadius: 5,
+          maxBarThickness: 28,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: {
+          left: 8,
+          right: 6,
+          top: 4,
+          bottom: 0,
+        },
+      },
       plugins: {
         legend: {
           position: "bottom",
-          labels: { usePointStyle: true },
+          labels: {
+            usePointStyle: true,
+            pointStyle: "circle",
+            boxWidth: 8,
+            boxHeight: 8,
+            padding: 16,
+            color: legendColor,
+            font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: "500" },
+          },
         },
         tooltip: {
+          backgroundColor: tooltipBg,
+          borderColor: tooltipBorder,
+          borderWidth: 1,
+          titleColor: tooltipTitle,
+          bodyColor: tooltipBody,
+          padding: 10,
+          cornerRadius: 8,
           callbacks: {
             label(context) {
- return `${context.dataset.label}: ${formatBRL(context.parsed.y || 0)}`;
+              return ` ${context.dataset.label}: ${formatBRL(context.parsed.y || 0)}`;
             },
           },
         },
@@ -369,19 +422,23 @@ function renderIncomeExpenseChart(transactions = [], options = {}) {
       scales: {
         x: {
           ticks: {
-            color: "#adb5bd",
+            color: tickColor,
+            font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
             maxRotation: 0,
             autoSkip: true,
             maxTicksLimit: 10,
           },
           grid: { display: false },
+          border: { display: false },
         },
         y: {
           ticks: {
-            color: "#adb5bd",
- callback: (value) => formatBRL(value),
+            color: tickColor,
+            font: { family: "'IBM Plex Mono', monospace", size: 11 },
+            callback: (value) => formatBRL(value),
           },
-          grid: { color: "rgba(255,255,255,0.06)" },
+          grid: { color: gridColor },
+          border: { display: false },
         },
       },
     },
@@ -394,26 +451,28 @@ function renderIncomeExpenseChart(transactions = [], options = {}) {
    DESPESAS POR CATEGORIA (4 tipos)
 ================================ */
 
-// cores fixas e consistentes por categoria
+// cores sobrias, harmonicas e consistentes por categoria
 function colorForLabel(label) {
+  const rawKey = String(label || "").trim().toLowerCase();
+  if (rawKey && __dashboardCategoryColorMap.has(rawKey)) {
+    return __dashboardCategoryColorMap.get(rawKey);
+  }
   const s = String(label || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
-  // defaults bem reconheciveis
-  if (s.includes("aliment")) return "#f59e0b"; // amarelo/laranja
-  if (s.includes("mercad")) return "#f59e0b";
-  if (s.includes("transp") || s.includes("combust")) return "#3b82f6"; // azul
-  if (s.includes("morad") || s.includes("alug")) return "#8b5cf6"; // roxo
-  if (s.includes("saud") || s.includes("farm")) return "#22c55e"; // verde
-  if (s.includes("lazer")) return "#ec4899"; // rosa
-  if (s.includes("educ")) return "#06b6d4"; // ciano
-  // fallback deterministico por hash (categoria sempre com a mesma cor)
+  if (s.includes("aliment") || s.includes("mercad")) return "#d99b43";
+  if (s.includes("transp") || s.includes("combust")) return "#5b8def";
+  if (s.includes("morad") || s.includes("alug")) return "#7e73d6";
+  if (s.includes("saud") || s.includes("farm")) return "#38a885";
+  if (s.includes("lazer")) return "#d66c84";
+  if (s.includes("educ")) return "#4fa3b8";
+  if (s.includes("crediar") || s.includes("cart")) return "#6f7f9e";
   let hash = 0;
   for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
   const hue = hash % 360;
-  return `hsl(${hue} 70% 55%)`;
+  return `hsl(${hue} 44% 56%)`;
 }
 
 function buildExpenseByCategory(transactions) {
@@ -467,17 +526,18 @@ function renderExpenseCategoryChart(transactions = []) {
     return;
   }
 
-  const typeSelect = document.getElementById("expenseCategoryChartType");
-  const selectedType = (typeSelect?.value || getExpenseChartType());
+  const typeEl = document.getElementById("expenseCategoryChartType");
+  const activeBtn = typeEl?.querySelector("[data-chart-type].is-active");
+  const selectedType = activeBtn?.dataset?.chartType || typeEl?.value || getExpenseChartType();
 
   const isLightTheme = document.documentElement.getAttribute("data-bs-theme") === "light";
-  const axisTickColor = isLightTheme ? "#475569" : "#adb5bd";
-  const axisGridColor = isLightTheme ? "rgba(148, 163, 184, 0.28)" : "rgba(255,255,255,0.06)";
-  const legendLabelColor = isLightTheme ? "#334155" : "#cbd5e1";
-  const tooltipBackground = isLightTheme ? "rgba(248, 250, 252, 0.98)" : "rgba(15, 23, 42, 0.94)";
-  const tooltipBorderColor = isLightTheme ? "rgba(148, 163, 184, 0.35)" : "rgba(148, 163, 184, 0.3)";
-  const tooltipTitleColor = isLightTheme ? "#0f172a" : "#f8fafc";
-  const tooltipBodyColor = isLightTheme ? "#1e293b" : "#e2e8f0";
+  const axisTickColor = isLightTheme ? "#767e8c" : "#8b93a2";
+  const axisGridColor = isLightTheme ? "rgba(16, 24, 40, 0.06)" : "rgba(255, 255, 255, 0.05)";
+  const legendLabelColor = isLightTheme ? "#4c5360" : "#a1a8b5";
+  const tooltipBackground = isLightTheme ? "#ffffff" : "#181b20";
+  const tooltipBorderColor = isLightTheme ? "#e6e8ec" : "#2f3540";
+  const tooltipTitleColor = isLightTheme ? "#141517" : "#f2f3f5";
+  const tooltipBodyColor = isLightTheme ? "#4c5360" : "#a1a8b5";
 
   const colors = labels.map(colorForLabel);
   const lineColor = isLightTheme ? "#475569" : "#e2e8f0";
@@ -527,6 +587,14 @@ function renderExpenseCategoryChart(transactions = []) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: {
+          left: 8,
+          right: 6,
+          top: 4,
+          bottom: 0,
+        },
+      },
       plugins: {
         legend: {
  display: selectedType === "pie" || selectedType === "doughnut",
@@ -566,7 +634,9 @@ scales:
             color: axisTickColor,
             // garante que o tick vira label (categoria) e nao numero
             callback: function (value) {
-              return this.getLabelForValue(value);
+              const label = String(this.getLabelForValue(value) ?? "");
+              const max = window.innerWidth < 576 ? 12 : 22;
+              return label.length > max ? `${label.slice(0, max - 1)}…` : label;
             },
           },
           grid: { display: false },
@@ -576,7 +646,18 @@ scales:
       ? {
           x: {
             type: "category",
-            ticks: { color: axisTickColor },
+            ticks: {
+              color: axisTickColor,
+              maxRotation: 0,
+              autoSkip: true,
+              autoSkipPadding: 6,
+              // Em telas estreitas, abrevia nomes longos para não sair da área do gráfico
+              callback: function (value) {
+                const label = String(this.getLabelForValue(value) ?? "");
+                const max = window.innerWidth < 576 ? 8 : 16;
+                return label.length > max ? `${label.slice(0, max - 1)}…` : label;
+              },
+            },
             grid: { display: false },
           },
           y: {
@@ -612,14 +693,37 @@ scales:
    Bind do seletor (1x)
 ================================ */
 function initExpenseCategoryChartTypePicker() {
-  const sel = document.getElementById("expenseCategoryChartType");
-  if (!sel || sel.__bound) return;
-  sel.__bound = true;
+  const host = document.getElementById("expenseCategoryChartType");
+  if (!host || host.__bound) return;
+  host.__bound = true;
 
-  sel.value = getExpenseChartType();
+  const buttons = Array.from(host.querySelectorAll("[data-chart-type]"));
+  if (buttons.length) {
+    const syncButtons = (activeType) => {
+      buttons.forEach((btn) => {
+        const isAct = btn.dataset.chartType === activeType;
+        btn.classList.toggle("is-active", isAct);
+        btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+      });
+    };
 
-  sel.addEventListener("change", () => {
-    setExpenseChartType(sel.value);
+    const current = getExpenseChartType();
+    syncButtons(buttons.some((b) => b.dataset.chartType === current) ? current : "bar");
+
+    host.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-chart-type]");
+      if (!btn) return;
+      const nextType = btn.dataset.chartType || "bar";
+      setExpenseChartType(nextType);
+      syncButtons(nextType);
+      renderExpenseCategoryChart(__dashboardTransactions);
+    });
+    return;
+  }
+
+  host.value = getExpenseChartType();
+  host.addEventListener("change", () => {
+    setExpenseChartType(host.value);
     renderExpenseCategoryChart(__dashboardTransactions);
   });
 }
@@ -654,6 +758,7 @@ document.addEventListener("DOMContentLoaded", () => {
 window.setDashboardTransactions = setDashboardTransactions;
 window.setDashboardAllTransactions = setDashboardAllTransactions;
 window.setDashboardFlowReference = setDashboardFlowReference;
+window.setDashboardCategoryColors = setDashboardCategoryColors;
 window.renderIncomeExpenseChart = renderIncomeExpenseChart;
 window.renderExpenseCategoryChart = renderExpenseCategoryChart;
 

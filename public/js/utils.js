@@ -4,14 +4,31 @@
 
 function checkAuth() {
   const token = localStorage.getItem("token");
-  if (!token) window.location.href = "index.html";
+  if (!token) window.location.href = "login.html";
 }
 
-function logout() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
-  window.location.href = "index.html";
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
+
+function parseJwtSafe(token) {
+  try {
+    const payload = String(token || "").split(".")[1];
+    if (!payload) return null;
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+window.escapeHtml = escapeHtml;
+window.parseJwtSafe = parseJwtSafe;
 
 /* ===============================
    LOADER & BUTTON
@@ -34,25 +51,122 @@ function setLoading(button, isLoading) {
 }
 
 /* ===============================
-   GLOBAL API LOADER (boot)
+   GLOBAL API LOADER (Quiet Ledger Logo)
 ================================ */
 
-function isApiBootLoaderEnabledForCurrentPage() {
-  const page = (window.location.pathname.split("/").pop() || "index.html")
+function getCurrentPageFilename() {
+  return (window.location.pathname.split("/").pop() || "index.html")
     .trim()
     .toLowerCase();
+}
+
+function isApiBootLoaderEnabledForCurrentPage() {
+  const page = getCurrentPageFilename();
 
   const publicPages = new Set([
     "",
     "index.html",
+    "login.html",
     "register.html",
     "forgot-password.html",
     "reset-password.html",
     "verify-email.html",
+    "privacidade.html",
+    "termos.html",
     "offline.html",
   ]);
 
   return !publicPages.has(page);
+}
+
+function getApiBootCopyForPage() {
+  const page = getCurrentPageFilename();
+  const map = {
+    "dashboard.html": {
+      title: "Carregando painel...",
+      subtitle: "Sincronizando saldo e indicadores",
+    },
+    "transactions.html": {
+      title: "Carregando lançamentos...",
+      subtitle: "Sincronizando movimentações",
+    },
+    "boxes.html": {
+      title: "Carregando caixinhas...",
+      subtitle: "Calculando metas e rendimento CDI",
+    },
+    "contas.html": {
+      title: "Carregando contas...",
+      subtitle: "Verificando parcelas e vencimentos",
+    },
+    "cards.html": {
+      title: "Carregando cartões...",
+      subtitle: "Sincronizando limites e faturas",
+    },
+    "budgets.html": {
+      title: "Carregando orçamentos...",
+      subtitle: "Calculando limites do mês",
+    },
+    "categories.html": {
+      title: "Carregando categorias...",
+      subtitle: "Organizando estrutura financeira",
+    },
+    "family.html": {
+      title: "Carregando família...",
+      subtitle: "Sincronizando membros e permissões",
+    },
+    "history.html": {
+      title: "Carregando histórico...",
+      subtitle: "Preparando extrato completo",
+    },
+    "open-finance.html": {
+      title: "Carregando Open Finance...",
+      subtitle: "Sincronizando conexões bancárias",
+    },
+    "settings.html": {
+      title: "Carregando configurações...",
+      subtitle: "Buscando preferências da conta",
+    },
+  };
+
+  return (
+    map[page] || {
+      title: "Carregando...",
+      subtitle: "Sincronizando seus dados",
+    }
+  );
+}
+
+let __mfLoaderGradSeq = 0;
+
+function buildQuietLedgerLoaderMarkup(options = {}) {
+  const size = Number(options.size) > 0 ? Number(options.size) : 56;
+  const gradId = options.gradId || `mf-ll-core-${++__mfLoaderGradSeq}`;
+  const label = options.label ? escapeHtml(options.label) : "";
+
+  const markHtml = `
+    <div class="mf-logo-loader" style="--mf-loader-size: ${size}px;" aria-hidden="true">
+      <span class="mf-logo-loader-aura"></span>
+      <svg class="mf-logo-loader-svg" viewBox="0 0 64 64" width="${size}" height="${size}" fill="none">
+        <defs>
+          <linearGradient id="${gradId}" x1="24" y1="40" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3b82f6" class="mf-brand-stop-start" />
+            <stop offset="100%" stop-color="#34d399" class="mf-brand-stop-end" />
+          </linearGradient>
+        </defs>
+        <path class="mf-ll-bracket mf-ll-bl" d="M11 26Q11 24 13 24H17Q19 24 19 26V43Q19 45 21 45H38Q40 45 40 47V51Q40 53 38 53H18Q11 53 11 46Z" />
+        <path class="mf-ll-bracket mf-ll-tr" d="M53 38Q53 40 51 40H47Q45 40 45 38V21Q45 19 43 19H26Q24 19 24 17V13Q24 11 26 11H46Q53 11 53 18Z" />
+        <rect class="mf-ll-core" x="24" y="24" width="16" height="16" rx="4" fill="url(#${gradId})" />
+      </svg>
+    </div>
+  `;
+
+  if (!label) return markHtml;
+  return `
+    <div class="mf-inline-loader" role="status" aria-live="polite">
+      ${markHtml}
+      <span class="mf-inline-loader-label">${label}</span>
+    </div>
+  `;
 }
 
 const __mfApiBootLoader = {
@@ -65,127 +179,37 @@ const __mfApiBootLoader = {
 };
 
 function ensureApiBootLoaderStyles() {
+  // Primary styles live in assets/css/design-system.css.
+  // Inject a minimal fallback only if design-system.css is absent on the page.
   if (document.getElementById("mf-api-boot-loader-style")) return;
+  const hasDesignSystem = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(
+    (link) => String(link.getAttribute("href") || "").includes("design-system.css")
+  );
+  if (hasDesignSystem) return;
 
   const style = document.createElement("style");
   style.id = "mf-api-boot-loader-style";
   style.textContent = `
-    html.mf-no-scroll,
-    body.mf-no-scroll {
-      overflow: hidden !important;
-      overscroll-behavior: none;
-    }
-
+    html.mf-no-scroll, body.mf-no-scroll { overflow: hidden !important; }
     .mf-api-boot-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 2147483600;
-      background: rgba(2, 6, 23, 0.7);
-      backdrop-filter: blur(7px);
-      -webkit-backdrop-filter: blur(7px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.24s ease, visibility 0.24s ease;
+      position: fixed; inset: 0; z-index: 2147483600;
+      background: rgba(11, 12, 14, 0.8); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
     }
-
-    .mf-api-boot-overlay.show {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-    }
-
+    .mf-api-boot-overlay.show { opacity: 1; visibility: visible; pointer-events: auto; }
     .mf-api-boot-card {
-      min-width: min(88vw, 320px);
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--mf-primary, #3b82f6) 20%, #0f172a 80%),
-        color-mix(in srgb, var(--mf-primary-light, #60a5fa) 22%, #0f172a 78%)
-      );
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
-      padding: 18px 18px 16px;
-      color: rgba(255, 255, 255, 0.96);
-      text-align: center;
+      width: min(88vw, 312px); border-radius: 16px; border: 1px solid #22262e;
+      background: #121417; padding: 28px 26px 24px; color: #f2f3f5;
+      text-align: center; display: flex; flex-direction: column; align-items: center;
     }
-
-    .mf-api-boot-transfer {
-      width: 92px;
-      height: 48px;
-      margin: 0 auto 10px;
-      position: relative;
-    }
-
-    .mf-api-boot-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 999px;
-      position: absolute;
-      top: 18px;
-      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
-    }
-
-    .mf-api-boot-dot.from {
-      left: 0;
-      background: #86efac;
-    }
-
-    .mf-api-boot-dot.to {
-      right: 0;
-      background: #93c5fd;
-    }
-
-    .mf-api-boot-line {
-      position: absolute;
-      left: 14px;
-      right: 14px;
-      top: 24px;
-      height: 2px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.18);
-    }
-
-    .mf-api-boot-line::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -36%;
-      width: 36%;
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95));
-      animation: mfApiFlow 0.95s linear infinite;
-    }
-
-    .mf-api-boot-line.reverse::before {
-      animation-direction: reverse;
-      animation-duration: 1.08s;
-      opacity: 0.7;
-    }
-
-    @keyframes mfApiFlow {
-      from { transform: translateX(0); }
-      to { transform: translateX(380%); }
-    }
-
-    .mf-api-boot-title {
-      font-weight: 800;
-      font-size: 0.98rem;
-      letter-spacing: 0.01em;
-      margin-bottom: 4px;
-    }
-
-    .mf-api-boot-subtitle {
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.75);
-    }
+    .mf-logo-loader { position: relative; width: var(--mf-loader-size, 56px); height: var(--mf-loader-size, 56px); display: inline-flex; align-items: center; justify-content: center; }
+    .mf-logo-loader-svg .mf-ll-bracket { fill: #f2f3f5; }
+    .mf-api-boot-brand { margin-top: 12px; font-weight: 700; font-size: 1.08rem; letter-spacing: -0.03em; }
+    .mf-api-boot-title { margin-top: 14px; font-weight: 600; font-size: 0.88rem; }
+    .mf-api-boot-subtitle { margin-top: 3px; font-size: 0.78rem; color: #6f7785; }
   `;
-
   document.head.appendChild(style);
 }
 
@@ -200,34 +224,50 @@ function ensureApiBootLoaderElement() {
   if (el) return el;
   if (!document.body) return null;
 
+  const copy = getApiBootCopyForPage();
+
   el = document.createElement("div");
   el.id = "mfApiBootLoader";
   el.className = "mf-api-boot-overlay";
+  el.setAttribute("role", "status");
   el.setAttribute("aria-live", "polite");
   el.setAttribute("aria-busy", "true");
   el.innerHTML = `
     <div class="mf-api-boot-card">
-      <div class="mf-api-boot-transfer" aria-hidden="true">
-        <span class="mf-api-boot-dot from"></span>
-        <span class="mf-api-boot-dot to"></span>
-        <span class="mf-api-boot-line"></span>
-        <span class="mf-api-boot-line reverse"></span>
+      ${buildQuietLedgerLoaderMarkup({ size: 56, gradId: "mf-boot-core-grad" })}
+      <div class="mf-api-boot-brand">MyFinance</div>
+      <div class="mf-api-boot-rail" aria-hidden="true">
+        <span class="mf-api-boot-rail-bar"></span>
       </div>
-      <div class="mf-api-boot-title">Carregando transações...</div>
-      <div class="mf-api-boot-subtitle">Sincronizando dados da API</div>
+      <div class="mf-api-boot-title">${escapeHtml(copy.title)}</div>
+      <div class="mf-api-boot-subtitle">${escapeHtml(copy.subtitle)}</div>
     </div>
   `;
   document.body.appendChild(el);
   return el;
 }
 
-function setApiBootLoaderVisible(visible) {
+function setApiBootLoaderCopy(title, subtitle) {
+  const el = ensureApiBootLoaderElement();
+  if (!el) return;
+  const titleEl = el.querySelector(".mf-api-boot-title");
+  const subtitleEl = el.querySelector(".mf-api-boot-subtitle");
+  if (titleEl && typeof title === "string") titleEl.textContent = title;
+  if (subtitleEl && typeof subtitle === "string") subtitleEl.textContent = subtitle;
+}
+
+function setApiBootLoaderVisible(visible, options = null) {
   ensureApiBootLoaderStyles();
   const el = ensureApiBootLoaderElement();
   if (!el) return;
 
+  if (options && (options.title || options.subtitle)) {
+    setApiBootLoaderCopy(options.title, options.subtitle);
+  }
+
   __mfApiBootLoader.visible = !!visible;
   el.classList.toggle("show", !!visible);
+  el.setAttribute("aria-busy", visible ? "true" : "false");
   setGlobalScrollLocked(!!visible);
 }
 
@@ -255,7 +295,7 @@ function markApiBootEnd() {
   if (!__mfApiBootLoader.hadRequests) return;
   if (__mfApiBootLoader.pending > 0) return;
 
-  const minVisibleMs = 420;
+  const minVisibleMs = 480;
   const elapsed = Date.now() - __mfApiBootLoader.shownAt;
   const wait = Math.max(minVisibleMs - elapsed, 0);
 
@@ -269,8 +309,23 @@ function markApiBootEnd() {
 
 window.__mfApiLoadingStart = markApiBootStart;
 window.__mfApiLoadingEnd = markApiBootEnd;
-window.__mfShowApiLoader = () => setApiBootLoaderVisible(true);
+window.__mfShowApiLoader = (options) => setApiBootLoaderVisible(true, options);
 window.__mfHideApiLoader = () => setApiBootLoaderVisible(false);
+window.MFLoader = {
+  show(options = {}) {
+    setApiBootLoaderVisible(true, options);
+  },
+  hide() {
+    setApiBootLoaderVisible(false);
+  },
+  markup(options = {}) {
+    return buildQuietLedgerLoaderMarkup(options);
+  },
+  renderInline(container, options = {}) {
+    if (!container) return;
+    container.innerHTML = buildQuietLedgerLoaderMarkup({ size: 42, ...options });
+  },
+};
 
 function shouldTrackApiRequest(input) {
   const requestUrl = typeof input === "string" ? input : String(input?.url || "");
@@ -289,6 +344,10 @@ function shouldTrackApiRequest(input) {
     "/categories",
     "/boxes",
     "/accounts",
+    "/cards",
+    "/budgets",
+    "/recurring-incomes",
+    "/open-finance",
     "/family",
     "/settings",
     "/auth",
@@ -438,6 +497,28 @@ function ensureGlobalAlertStyles() {
       );
     }
 
+    #alert-container .mf-global-alert .mf-alert-close {
+      margin-left: auto;
+      flex-shrink: 0;
+      width: 1.75rem;
+      height: 1.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    #alert-container .mf-global-alert .mf-alert-close:hover,
+    #alert-container .mf-global-alert .mf-alert-close:focus-visible {
+      background: rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      outline: none;
+    }
+
     @keyframes mfAlertSlideDown {
       from {
         opacity: 0;
@@ -478,17 +559,65 @@ function showAlert(message, type = "success", icon = "check-circle") {
     __mfAlertHideTimer = null;
   }
 
-  container.innerHTML = `
-    <div class="alert alert-${safeType} mf-global-alert d-flex align-items-center gap-2" role="alert">
-      <i class="fa-solid fa-${icon} mf-alert-icon"></i>
-      <div class="mf-alert-message">${message}</div>
-    </div>
-  `;
+  const safeIcon = /^[a-z0-9-]+$/i.test(String(icon || "").trim())
+    ? String(icon).trim()
+    : "circle-info";
 
-  __mfAlertHideTimer = setTimeout(() => {
-    container.innerHTML = "";
+  const alertEl = document.createElement("div");
+  alertEl.className = `alert alert-${safeType} mf-global-alert d-flex align-items-center gap-2`;
+  alertEl.setAttribute("role", "alert");
+
+  const iconEl = document.createElement("i");
+  iconEl.className = `fa-solid fa-${safeIcon} mf-alert-icon`;
+
+  const msgEl = document.createElement("div");
+  msgEl.className = "mf-alert-message";
+  msgEl.style.whiteSpace = "pre-line";
+  msgEl.textContent = String(message ?? "").replace(/<br\s*\/?>/gi, "\n");
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "mf-alert-close";
+  closeBtn.setAttribute("aria-label", "Fechar aviso");
+  closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+
+  alertEl.appendChild(iconEl);
+  alertEl.appendChild(msgEl);
+  alertEl.appendChild(closeBtn);
+
+  container.replaceChildren(alertEl);
+
+  // Erros e alertas ficam mais tempo na tela, proporcional ao tamanho do texto.
+  const text = msgEl.textContent || "";
+  const needsAttention = safeType === "danger" || safeType === "warning";
+  const duration = needsAttention
+    ? Math.min(12000, Math.max(6000, 2500 + text.length * 60))
+    : Math.min(6000, Math.max(2600, 1500 + text.length * 40));
+
+  const hide = () => {
+    if (__mfAlertHideTimer) clearTimeout(__mfAlertHideTimer);
     __mfAlertHideTimer = null;
-  }, 2200);
+    if (alertEl.isConnected) container.replaceChildren();
+  };
+  const schedule = (ms) => {
+    if (__mfAlertHideTimer) clearTimeout(__mfAlertHideTimer);
+    __mfAlertHideTimer = setTimeout(hide, ms);
+  };
+
+  closeBtn.addEventListener("click", hide);
+  // Passar o mouse ou focar o aviso pausa o fechamento automático.
+  alertEl.addEventListener("mouseenter", () => {
+    if (__mfAlertHideTimer) clearTimeout(__mfAlertHideTimer);
+    __mfAlertHideTimer = null;
+  });
+  alertEl.addEventListener("mouseleave", () => schedule(2500));
+  alertEl.addEventListener("focusin", () => {
+    if (__mfAlertHideTimer) clearTimeout(__mfAlertHideTimer);
+    __mfAlertHideTimer = null;
+  });
+  alertEl.addEventListener("focusout", () => schedule(2500));
+
+  schedule(duration);
 }
 
 /* ===============================
@@ -1197,3 +1326,236 @@ function applyAppColor(color) {
 
 window.getProfileColorConfig = getProfileColorConfig;
 window.getProfileColorPalette = getAppColorPalette;
+
+/* ===============================
+   MODO PRIVACIDADE (ocultar valores)
+================================ */
+
+const MF_PRIVACY_STORAGE_KEY = "mf_privacy_mode";
+
+function isPrivacyModeEnabled() {
+  try {
+    return localStorage.getItem(MF_PRIVACY_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function applyPrivacyMode(enabled) {
+  const active = Boolean(enabled);
+  document.documentElement.classList.toggle("mf-privacy-mode", active);
+
+  try {
+    localStorage.setItem(MF_PRIVACY_STORAGE_KEY, active ? "1" : "0");
+  } catch {}
+
+  const desktopBtn = document.getElementById("privacyToggleBtn");
+  const desktopIcon = document.getElementById("privacyToggleIcon");
+  if (desktopBtn) {
+    desktopBtn.classList.toggle("is-active", active);
+    desktopBtn.setAttribute("aria-pressed", active ? "true" : "false");
+    const label = active ? "Mostrar valores" : "Ocultar valores";
+    desktopBtn.setAttribute("aria-label", label);
+    desktopBtn.setAttribute("title", label);
+  }
+  if (desktopIcon) {
+    desktopIcon.className = active ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+  }
+
+  const mobileBtn = document.getElementById("mobilePrivacyToggleBtn");
+  const mobileIcon = document.getElementById("mobilePrivacyToggleIcon");
+  const mobileLabel = document.getElementById("mobilePrivacyToggleLabel");
+  if (mobileBtn) {
+    mobileBtn.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+  if (mobileIcon) {
+    mobileIcon.className = active ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+  }
+  if (mobileLabel) {
+    mobileLabel.textContent = active ? "Mostrar valores" : "Ocultar valores";
+  }
+}
+
+function initPrivacyMode() {
+  applyPrivacyMode(isPrivacyModeEnabled());
+
+  const desktopBtn = document.getElementById("privacyToggleBtn");
+  bindOnce(desktopBtn, "privacy-desktop-toggle", (e) => {
+    e.preventDefault();
+    applyPrivacyMode(!isPrivacyModeEnabled());
+  });
+
+  const mobileBtn = document.getElementById("mobilePrivacyToggleBtn");
+  bindOnce(mobileBtn, "privacy-mobile-toggle", (e) => {
+    e.preventDefault();
+    applyPrivacyMode(!isPrivacyModeEnabled());
+  });
+}
+
+window.initPrivacyMode = initPrivacyMode;
+window.applyPrivacyMode = applyPrivacyMode;
+
+if (isPrivacyModeEnabled()) {
+  document.documentElement.classList.add("mf-privacy-mode");
+}
+
+
+/* ===============================
+   SKELETON LOADING ENGINE
+================================ */
+(function initMFSkeleton() {
+  const WIDTH_PATTERN = ["62%", "48%", "78%", "54%", "68%", "42%"];
+  const BAR_HEIGHTS = ["42%", "74%", "58%", "88%", "64%", "50%"];
+
+  function resolveEl(target) {
+    if (!target) return null;
+    return typeof target === "string" ? document.getElementById(target) : target;
+  }
+
+  function setTextLoading(targets, isLoading) {
+    const list = Array.isArray(targets) ? targets : [targets];
+    list.forEach((t) => {
+      const el = resolveEl(t);
+      if (!el) return;
+      el.classList.toggle("mf-is-loading-text", Boolean(isLoading));
+      if (isLoading) {
+        el.setAttribute("aria-busy", "true");
+      } else {
+        el.removeAttribute("aria-busy");
+      }
+    });
+  }
+
+  function setChartLoading(target, isLoading) {
+    const el = resolveEl(target);
+    if (!el) return;
+    const card = el.classList.contains("chart-canvas-card")
+      ? el
+      : el.closest(".chart-canvas-card") || el.parentElement;
+    if (!card) return;
+
+    card.classList.toggle("mf-chart-loading", Boolean(isLoading));
+    if (isLoading) {
+      card.setAttribute("aria-busy", "true");
+      if (!card.querySelector(".mf-chart-skel-overlay")) {
+        const overlay = document.createElement("div");
+        overlay.className = "mf-chart-skel-overlay";
+        overlay.setAttribute("aria-hidden", "true");
+        overlay.innerHTML = `
+          <div class="mf-chart-skel-bars">
+            ${BAR_HEIGHTS.map((h) => `<span class="mf-skel" style="height:${h}"></span>`).join("")}
+          </div>
+          <div class="mf-chart-skel-axis">
+            ${BAR_HEIGHTS.map(() => `<span class="mf-skel mf-skel-block" style="height:10px"></span>`).join("")}
+          </div>
+        `;
+        card.appendChild(overlay);
+      }
+    } else {
+      card.removeAttribute("aria-busy");
+      card.querySelectorAll(".mf-chart-skel-overlay").forEach((n) => n.remove());
+    }
+  }
+
+  function tableRowsMarkup(rows = 5, cols = 6) {
+    const html = [];
+    for (let r = 0; r < rows; r += 1) {
+      const cells = [];
+      for (let c = 0; c < cols; c += 1) {
+        const w = c === cols - 1 ? "64px" : WIDTH_PATTERN[(r + c) % WIDTH_PATTERN.length];
+        const align = c === cols - 1 ? ' style="text-align:right"' : "";
+        cells.push(
+          `<td${align}><span class="mf-skel" style="width:${w};height:14px"></span></td>`
+        );
+      }
+      html.push(`<tr class="mf-skel-tr" aria-hidden="true">${cells.join("")}</tr>`);
+    }
+    return html.join("");
+  }
+
+  function tableRows(target, { rows = 5, cols = 6 } = {}) {
+    const el = resolveEl(target);
+    if (!el) return;
+    el.setAttribute("aria-busy", "true");
+    el.innerHTML = tableRowsMarkup(rows, cols);
+  }
+
+  function cardsMarkup({ count = 3, colClass = "col-12 col-md-6 col-xl-4", lines = 3 } = {}) {
+    const items = [];
+    for (let i = 0; i < count; i += 1) {
+      const bodyLines = [];
+      for (let l = 0; l < lines; l += 1) {
+        const w = WIDTH_PATTERN[(i + l) % WIDTH_PATTERN.length];
+        bodyLines.push(`<span class="mf-skel mf-skel-block" style="width:${w};height:12px"></span>`);
+      }
+      const inner = `
+        <div class="mf-skel-card" aria-hidden="true">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <span class="mf-skel" style="width:52%;height:16px"></span>
+            <span class="mf-skel mf-skel-pill" style="width:60px;height:20px"></span>
+          </div>
+          <span class="mf-skel" style="width:42%;height:24px"></span>
+          <div class="d-flex flex-column gap-2 mt-1">${bodyLines.join("")}</div>
+          <span class="mf-skel mf-skel-block mf-skel-pill mt-1" style="height:6px"></span>
+        </div>
+      `;
+      items.push(colClass ? `<div class="${colClass}">${inner}</div>` : inner);
+    }
+    return items.join("");
+  }
+
+  function cards(target, options = {}) {
+    const el = resolveEl(target);
+    if (!el) return;
+    el.setAttribute("aria-busy", "true");
+    el.innerHTML = cardsMarkup(options);
+  }
+
+  function listRowsMarkup({ count = 4, showIcon = true, showRight = true } = {}) {
+    const rows = [];
+    for (let i = 0; i < count; i += 1) {
+      const w1 = WIDTH_PATTERN[i % WIDTH_PATTERN.length];
+      const w2 = WIDTH_PATTERN[(i + 2) % WIDTH_PATTERN.length];
+      rows.push(`
+        <div class="mf-skel-row" aria-hidden="true">
+          <div class="mf-skel-row-left">
+            ${showIcon ? '<span class="mf-skel mf-skel-circle" style="width:34px;height:34px"></span>' : ""}
+            <div class="mf-skel-row-stack">
+              <span class="mf-skel" style="width:${w1};height:13px"></span>
+              <span class="mf-skel" style="width:${w2};height:10px"></span>
+            </div>
+          </div>
+          ${showRight ? '<span class="mf-skel" style="width:76px;height:15px"></span>' : ""}
+        </div>
+      `);
+    }
+    return rows.join("");
+  }
+
+  function listRows(target, options = {}) {
+    const el = resolveEl(target);
+    if (!el) return;
+    el.setAttribute("aria-busy", "true");
+    el.innerHTML = listRowsMarkup(options);
+  }
+
+  function clearBusy(targets) {
+    const list = Array.isArray(targets) ? targets : [targets];
+    list.forEach((t) => {
+      const el = resolveEl(t);
+      if (el) el.removeAttribute("aria-busy");
+    });
+  }
+
+  window.MFSkeleton = {
+    setTextLoading,
+    setChartLoading,
+    tableRows,
+    tableRowsMarkup,
+    cards,
+    cardsMarkup,
+    listRows,
+    listRowsMarkup,
+    clearBusy,
+  };
+})();

@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const nameInput = document.getElementById("categoryNameInput");
   const typeSelect = document.getElementById("categoryTypeSelect");
+  const visualPickerHost = document.getElementById("categoryVisualPicker");
   const saveEditBtn = document.getElementById("saveCategoryEditBtn");
 
   // Delete modal
@@ -37,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let editingCategoryId = null;
   let deletingCategoryId = null;
   let editorMode = "create"; // "create" | "edit"
+  let visualPicker = null;
 
   const CATEGORIES_VIEW_STORAGE_KEY = "myfinance_categories_view";
   let categoriesView = loadStoredCategoriesView();
@@ -142,20 +144,37 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadCategories() {
-    const data = await apiFetch("/categories");
-    const list = Array.isArray(data) ? data : (data?.categories || []);
+    const skel = window.MFSkeleton;
+    if (skel && !categories.length) {
+      categoriesEmptyState?.classList.add("d-none");
+      if (categoriesTable) skel.tableRows(categoriesTable, { rows: 5, cols: 4 });
+      if (categoriesCardsWrap) skel.cards(categoriesCardsWrap, { count: 6, colClass: "col-12 col-md-6 col-xl-4", lines: 1 });
+    }
+    try {
+      const data = await apiFetch("/categories");
+      const list = Array.isArray(data) ? data : (data?.categories || []);
 
-    categories = [...list].sort((a, b) => {
-      if (Boolean(a?.isFixed) !== Boolean(b?.isFixed)) {
-        return a?.isFixed ? 1 : -1;
-      }
+      categories = [...list].sort((a, b) => {
+        if (Boolean(a?.isFixed) !== Boolean(b?.isFixed)) {
+          return a?.isFixed ? 1 : -1;
+        }
 
-      return String(a?.name || "").localeCompare(String(b?.name || ""), "pt-BR", {
-        sensitivity: "base"
+        return String(a?.name || "").localeCompare(String(b?.name || ""), "pt-BR", {
+          sensitivity: "base"
+        });
       });
-    });
 
-    applyCategoryFilter();
+      applyCategoryFilter();
+    } finally {
+      skel?.clearBusy([categoriesTable, categoriesCardsWrap]);
+    }
+  }
+
+  function renderCategoryBadge(category) {
+    if (window.MFCategoryIcons) {
+      return window.MFCategoryIcons.renderBadgeHtml(category);
+    }
+    return `<span class="fw-semibold">${escapeHtml(category?.name || "Sem nome")}</span>`;
   }
 
   function renderTable() {
@@ -167,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return `
           <tr>
-            <td>${escapeHtml(category.name || "Sem nome")}</td>
+            <td>${renderCategoryBadge(category)}</td>
             <td>${escapeHtml(typeLabel)}</td>
             <td>${getOriginLabel(category)}</td>
             <td class="text-end">${getActionsHtml(category)}</td>
@@ -187,22 +206,32 @@ document.addEventListener("DOMContentLoaded", () => {
         const originLabel = category?.isFixed
           ? '<span class="category-origin-pill is-system"><i class="fa-solid fa-lock me-1"></i>Sistema</span>'
           : '<span class="category-origin-pill is-custom"><i class="fa-solid fa-user me-1"></i>Minha</span>';
+        const meta = window.MFCategoryIcons
+          ? window.MFCategoryIcons.resolveMeta(category)
+          : { icon: "fa-tag", color: "#3b82f6", name: category?.name || "Sem nome" };
 
         return `
           <div class="col-12 col-md-6 col-xl-4">
-            <article class="category-item-card ${category?.isFixed ? "is-fixed" : "is-custom"}">
+            <article class="category-item-card ${category?.isFixed ? "is-fixed" : "is-custom"}" style="--mf-cat-color: ${escapeHtml(meta.color)};">
               <div class="category-item-head">
                 <span class="category-type-chip ${typeClass}">${escapeHtml(typeLabel)}</span>
                 ${originLabel}
               </div>
 
-              <h6 class="category-item-name" title="${escapeHtml(category.name || "Sem nome")}">${escapeHtml(category.name || "Sem nome")}</h6>
+              <div class="category-item-identity">
+                <span class="mf-cat-icon-box is-lg" aria-hidden="true">
+                  <i class="fa-solid ${escapeHtml(meta.icon)}"></i>
+                </span>
+                <div class="min-w-0 flex-grow-1">
+                  <h3 class="h6 category-item-name" title="${escapeHtml(meta.name)}">${escapeHtml(meta.name)}</h3>
+                </div>
+              </div>
 
               <div class="category-item-footer">
-                <div class="category-item-meta">
-                  <i class="fa-solid fa-tag"></i>
-                  <span>${escapeHtml(category.name || "Sem nome")}</span>
-                </div>
+                <span class="category-color-indicator" title="${escapeHtml(meta.color)}">
+                  <span class="category-color-dot"></span>
+                  <span>${category?.isFixed ? "Padrão" : "Personalizada"}</span>
+                </span>
                 <div class="category-item-actions">${getActionsHtml(category)}</div>
               </div>
             </article>
@@ -255,6 +284,20 @@ document.addEventListener("DOMContentLoaded", () => {
     syncCategoriesView();
   }
 
+  function ensureVisualPicker() {
+    if (!visualPicker && visualPickerHost && window.MFCategoryIcons) {
+      visualPicker = window.MFCategoryIcons.mountPicker(visualPickerHost, {
+        icon: "fa-tag",
+        color: "#3b82f6",
+        name: nameInput?.value || "",
+        onChange: () => {
+          if (editorMode === "edit") updateSaveStateForEdit();
+        },
+      });
+    }
+    return visualPicker;
+  }
+
   function openCreateModal() {
     editorMode = "create";
     editingCategoryId = null;
@@ -264,6 +307,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     nameInput.value = "";
     typeSelect.value = "expense";
+
+    const picker = ensureVisualPicker();
+    picker?.setValue({ icon: "fa-tag", color: "#3b82f6", name: "" });
 
     saveEditBtn.disabled = false;
     editorModal?.show();
@@ -288,6 +334,13 @@ document.addEventListener("DOMContentLoaded", () => {
     nameInput.value = category.name || "";
     typeSelect.value = category.type || "expense";
 
+    const picker = ensureVisualPicker();
+    picker?.setValue({
+      icon: category.icon,
+      color: category.color,
+      name: category.name || "",
+    });
+
     saveEditBtn.disabled = true;
     editorModal?.show();
     nameInput.focus();
@@ -296,9 +349,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function getEditorPayload() {
+    const visual = visualPicker ? visualPicker.getValue() : { icon: "fa-tag", color: "#3b82f6" };
     return {
       name: (nameInput.value || "").trim(),
-      type: (typeSelect.value || "").trim()
+      type: (typeSelect.value || "").trim(),
+      icon: visual.icon,
+      color: visual.color,
     };
   }
 
@@ -314,7 +370,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const category = categories.find((item) => getCategoryId(item) === editingCategoryId);
     if (!category) return false;
 
-    return payload.name !== (category.name || "") || payload.type !== (category.type || "");
+    const currentMeta = window.MFCategoryIcons
+      ? window.MFCategoryIcons.resolveMeta(category)
+      : { icon: category.icon || "fa-tag", color: category.color || "#3b82f6" };
+
+    return (
+      payload.name !== (category.name || "") ||
+      payload.type !== (category.type || "") ||
+      payload.icon !== currentMeta.icon ||
+      payload.color.toLowerCase() !== currentMeta.color.toLowerCase()
+    );
   }
 
   function updateSaveStateForEdit() {
@@ -408,7 +473,10 @@ document.addEventListener("DOMContentLoaded", () => {
   saveEditBtn?.addEventListener("click", saveCategory);
   confirmDeleteBtn?.addEventListener("click", confirmDelete);
 
-  nameInput?.addEventListener("input", updateSaveStateForEdit);
+  nameInput?.addEventListener("input", () => {
+    visualPicker?.setPreviewName(nameInput.value || "");
+    updateSaveStateForEdit();
+  });
   typeSelect?.addEventListener("change", updateSaveStateForEdit);
 
   categoriesViewCardsBtn?.addEventListener("click", () => {

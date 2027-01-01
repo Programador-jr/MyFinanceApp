@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <title>MyFinance - Open Finance</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/open-finance.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet" />
+</head>
+<body>
+  <div id="loadNavbar"></div>
+
+  <div
+    id="alert-container"
+    class="position-fixed top-0 start-50 translate-middle-x mt-3"
+    style="z-index: 1055; width: 90%; max-width: 440px;"
+  ></div>
+
+  <div class="container-xxl py-3 py-md-4 mf-of-page">
+    <!-- Top Header -->
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h1 class="mf-page-title mb-0">
+            <i class="fa-solid fa-building-columns me-2" aria-hidden="true"></i>Open Finance
+          </h1>
+        </div>
+        <p class="text-muted small mb-0">
+          Acompanhe contas bancárias, evolução de saldo, gastos, investimentos e transações sincronizadas automaticamente.
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+        <select id="ofSyncDaysSelect" class="form-select form-select-sm" style="width: auto; min-width: 150px;" aria-label="Período de sincronização">
+          <option value="30">Últimos 30 dias</option>
+          <option value="90" selected>Últimos 90 dias</option>
+          <option value="180">Últimos 180 dias</option>
+          <option value="365">Últimos 365 dias</option>
+        </select>
+
+        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap d-none" id="syncAllBanksBtn">
+          <i class="fa-solid fa-rotate me-1"></i>Sincronizar
+        </button>
+
+        <button type="button" class="btn btn-primary btn-sm btn-cta-gradient text-nowrap" id="connectBankBtn">
+          <i class="fa-solid fa-link me-1"></i>Conectar banco
+        </button>
+      </div>
+    </div>
+
+    <!-- Section Switcher Tabs -->
+    <div class="mf-of-view-tabs mb-4" id="ofViewTabs" role="tablist" aria-label="Seções do Open Finance">
+      <button type="button" class="mf-of-view-tab is-active" data-of-tab="all" aria-selected="true">
+        <i class="fa-solid fa-table-cells-large me-1"></i>Visão geral
+      </button>
+      <button type="button" class="mf-of-view-tab" data-of-tab="cards" aria-selected="false">
+        <i class="fa-regular fa-credit-card me-1"></i>Cartões
+      </button>
+      <button type="button" class="mf-of-view-tab" data-of-tab="transactions" aria-selected="false">
+        <i class="fa-solid fa-arrow-right-arrow-left me-1"></i>Transações
+      </button>
+      <button type="button" class="mf-of-view-tab" data-of-tab="investments" aria-selected="false">
+        <i class="fa-solid fa-chart-pie me-1"></i>Investimentos
+      </button>
+      <button type="button" class="mf-of-view-tab" data-of-tab="connections" aria-selected="false">
+        <i class="fa-solid fa-plug me-1"></i>Bancos (<span id="ofConnectionsCount">0</span>)
+      </button>
+    </div>
+
+    <!-- Setup / Free Guide / Owner-only Banners -->
+    <section id="pluggySetupCard" class="card mf-of-setup-card mb-4 d-none" aria-label="Conexão com bancos indisponível">
+      <div class="mf-of-setup-head">
+        <div>
+          <h2 class="h5 mb-1"><i class="fa-solid fa-clock me-2"></i>Conexão com bancos em breve</h2>
+          <p class="small text-muted mb-0">
+            A conexão automática com bancos ainda não está disponível para a sua conta. Enquanto isso, você pode registrar seus lançamentos normalmente.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ofFreeGuideCard" class="card mf-of-guide-card is-open mb-4 d-none" aria-labelledby="ofFreeGuideTitle">
+      <div class="mf-of-guide-head">
+        <h2 class="mf-of-guide-title" id="ofFreeGuideTitle">
+          <i class="fa-solid fa-gift" aria-hidden="true"></i>
+          Como conectar seus bancos de graça
+        </h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="ofGuideToggleBtn" aria-expanded="true" aria-controls="ofFreeGuideBody">
+          <span class="mf-of-guide-btn-label">Ocultar</span>
+          <i class="fa-solid fa-chevron-down mf-of-guide-chevron" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="mf-of-guide-body" id="ofFreeGuideBody"><div class="mf-of-guide-body-inner">
+      <ol class="mf-of-guide-steps" id="ofFreeGuideSteps">
+        <li>
+          <strong>Crie sua conta no Meu Pluggy</strong>
+          <span>É gratuito. Entre em <a href="https://meu.pluggy.ai" target="_blank" rel="noopener noreferrer">meu.pluggy.ai</a> e cadastre-se com seu e-mail.</span>
+        </li>
+        <li>
+          <strong>Conecte seus bancos lá</strong>
+          <span>Dentro do Meu Pluggy, escolha cada banco e autorize no app do banco. Use só contas no seu nome.</span>
+        </li>
+        <li>
+          <strong>Volte aqui e toque em "Conectar banco"</strong>
+          <span>Escolha <b>Meu Pluggy</b> e entre com a mesma conta. Seus bancos chegam todos juntos.</span>
+        </li>
+        <li>
+          <strong>Cada familiar faz o mesmo</strong>
+          <span>Cada pessoa da família entra no MyFinance com o próprio login, cria a própria conta no Meu Pluggy e conecta os bancos dela. Tudo aparece aqui para a família.</span>
+        </li>
+      </ol>
+      <p class="mf-of-guide-note">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        Os dados são atualizados uma vez por dia e podem chegar com alguns dias de atraso.
+        O plano gratuito da Pluggy permite poucas conexões (cerca de 5), que podem valer para a família toda.
+      </p>
+      </div></div>
+    </section>
+
+    <section id="ofOwnerOnlyCard" class="card mf-of-guide-card mb-4 d-none" role="note">
+      <p class="mb-0">
+        <i class="fa-solid fa-user-shield me-2" aria-hidden="true"></i>
+        No plano gratuito, só o titular da família conecta bancos, e apenas as contas no nome dele.
+        Você vê aqui o que ele conectou.
+      </p>
+    </section>
+
+    <!-- Empty State when no bank is connected -->
+    <div id="connectionsEmptyState" class="mf-of-panel p-5 text-center mb-4 d-none">
+      <i class="fa-solid fa-building-columns fa-3x text-muted mb-3"></i>
+      <h2 class="h5 mb-2">Nenhuma instituição conectada</h2>
+      <p class="text-muted small mb-3 mx-auto" style="max-width: 460px;">
+        Conecte sua conta bancária ou cartão de crédito para acompanhar saldos, evolução patrimonial, categorias, assinaturas, investimentos e transações automaticamente.
+      </p>
+      <div>
+        <button class="btn btn-primary btn-cta-gradient" id="emptyConnectBankBtn" type="button">
+          <i class="fa-solid fa-link me-2"></i>Conectar primeiro banco
+        </button>
+      </div>
+    </div>
+
+    <!-- Pending Bank Transactions Category Approval Banner -->
+    <div id="ofPendingApprovalBanner" class="mf-pending-banner mb-3 d-none" role="status">
+      <div class="mf-pending-banner-left">
+        <span class="mf-pending-banner-icon" aria-hidden="true">
+          <i class="fa-solid fa-tag"></i>
+        </span>
+        <div>
+          <div class="fw-semibold small" id="ofPendingApprovalTitle">Lançamentos bancários aguardam categoria</div>
+          <div class="text-muted small">Aprove e defina a categoria em Lançamentos para incluir no seu painel.</div>
+        </div>
+      </div>
+      <a href="transactions.html#pending" class="btn btn-sm btn-warning fw-semibold text-nowrap">
+        <i class="fa-solid fa-check-double me-1"></i>Revisar pendentes
+      </a>
+    </div>
+
+    <!-- Main Pluggy-style Analytics Dashboard (visible when connected) -->
+    <div id="ofAnalyticsShell" class="d-none">
+
+      <!-- SECTION 1: CONTAS BANCÁRIAS + EVOLUÇÃO DO SALDO -->
+      <div class="mf-of-section-group" data-of-section="overview">
+        <!-- CONTAS BANCÁRIAS (somente contas correntes / poupança) -->
+        <section class="mf-of-panel mb-3" aria-label="Contas Bancárias">
+          <div class="mf-of-panel-head">
+            <div class="mf-of-kicker">
+              <i class="fa-solid fa-landmark mf-of-kicker-icon" aria-hidden="true"></i>
+              <span>Contas bancárias</span>
+            </div>
+            <div id="ofBankTotalValue" class="mf-of-hero-value mf-mono mf-money-blur">R$ 0</div>
+          </div>
+          <div id="ofInstitutionsList" class="mf-of-inst-list"></div>
+        </section>
+
+        <!-- CARTÕES DE CRÉDITO (separado de contas bancárias) -->
+        <section class="mf-of-panel mb-3" id="ofCreditCardsPanel" data-of-section="cards" aria-label="Cartões de Crédito">
+          <div class="mf-of-panel-head">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <div class="mf-of-kicker">
+                <i class="fa-regular fa-credit-card mf-of-kicker-icon" aria-hidden="true"></i>
+                <span>Cartões de crédito</span>
+              </div>
+              <a href="cards.html" class="btn btn-sm btn-outline-secondary">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Abrir Cartões
+              </a>
+            </div>
+            <div class="d-flex flex-wrap align-items-baseline gap-3 mt-1">
+              <div id="ofCardsTotalInvoice" class="mf-of-hero-value mf-mono mf-money-blur">R$ 0</div>
+              <div id="ofCardsLimitSummary" class="small text-muted mf-mono mf-money-blur"></div>
+            </div>
+          </div>
+          <div id="ofCreditCardsList" class="mf-of-cards-list"></div>
+        </section>
+
+        <!-- EVOLUÇÃO DO SALDO -->
+        <section class="mf-of-panel mb-3" aria-label="Evolução do Saldo">
+          <div class="mf-of-panel-head mf-of-panel-head--flush">
+            <div class="mf-of-kicker">
+              <i class="fa-regular fa-credit-card mf-of-kicker-icon" aria-hidden="true"></i>
+              <span>Evolução do saldo</span>
+            </div>
+            <div id="ofEvolutionCurrentValue" class="mf-of-hero-value mf-mono mf-money-blur">R$ 0</div>
+          </div>
+          <div class="mf-of-evolution-wrap">
+            <canvas id="ofBalanceEvolutionChart"></canvas>
+            <div id="ofEvolutionEmpty" class="mf-of-empty-inline d-none">Sem histórico suficiente para exibir a curva.</div>
+          </div>
+        </section>
+
+        <!-- 2x2 ANALYTICS BENTO GRID -->
+        <div class="mf-of-bento-grid mb-3">
+          <!-- PRINCIPAIS CATEGORIAS -->
+          <section class="mf-of-panel mf-of-bento-card" aria-label="Principais Categorias">
+            <div class="mf-of-bento-head">
+              <div class="mf-of-kicker">
+                <i class="fa-solid fa-arrow-trend-down mf-of-kicker-icon" aria-hidden="true"></i>
+                <span>Principais categorias</span>
+              </div>
+            </div>
+            <div id="ofTopCategoriesList" class="mf-of-cat-list"></div>
+            <div class="mf-of-bento-foot">Variação comparada ao mesmo período do mês passado.</div>
+          </section>
+
+          <!-- ASSINATURAS E RECORRENTES -->
+          <section class="mf-of-panel mf-of-bento-card" aria-label="Assinaturas e Recorrentes">
+            <div class="mf-of-bento-head">
+              <div class="mf-of-kicker">
+                <i class="fa-solid fa-repeat mf-of-kicker-icon" aria-hidden="true"></i>
+                <span>Assinaturas e recorrentes</span>
+              </div>
+              <div class="mf-of-bento-right-meta">
+                <span>Por mês</span>
+                <strong id="ofRecurringMonthlyTotal" class="mf-mono mf-money-blur">R$ 0</strong>
+              </div>
+            </div>
+            <div id="ofRecurringList" class="mf-of-simple-list"></div>
+          </section>
+
+          <!-- MAIORES GASTOS DO MÊS -->
+          <section class="mf-of-panel mf-of-bento-card" aria-label="Maiores Gastos do Mês">
+            <div class="mf-of-bento-head">
+              <div class="mf-of-kicker">
+                <i class="fa-solid fa-file-invoice-dollar mf-of-kicker-icon" aria-hidden="true"></i>
+                <span>Maiores gastos do mês</span>
+              </div>
+            </div>
+            <div id="ofTopExpensesList" class="mf-of-simple-list"></div>
+          </section>
+
+          <!-- DESPESAS FUTURAS -->
+          <section class="mf-of-panel mf-of-bento-card" aria-label="Despesas Futuras">
+            <div class="mf-of-bento-head">
+              <div class="mf-of-kicker">
+                <i class="fa-regular fa-clock mf-of-kicker-icon" aria-hidden="true"></i>
+                <span>Despesas futuras</span>
+              </div>
+            </div>
+            <div id="ofFutureTotalValue" class="mf-of-future-total mf-mono mf-money-blur">R$ 0</div>
+            <div class="mf-of-future-sub" id="ofFutureSubLabel">Transações pendentes</div>
+            <div id="ofFutureCategoriesList" class="mf-of-cat-list mt-3"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- SECTION 2: CARTEIRA DE INVESTIMENTOS -->
+      <div class="mf-of-section-group mb-3" data-of-section="investments">
+        <section class="mf-of-panel" aria-label="Carteira de Investimentos">
+          <div class="mf-of-panel-head">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <div class="mf-of-kicker">
+                <i class="fa-solid fa-chart-pie mf-of-kicker-icon" aria-hidden="true"></i>
+                <span>Carteira de investimentos</span>
+              </div>
+              <strong id="ofInvestmentsTotalHeader" class="mf-of-inv-total mf-mono mf-money-blur d-none">R$ 0</strong>
+            </div>
+            <div id="ofInvestmentsSummaryBanner" class="mf-of-inv-banner mt-3">
+              Nenhum investimento com saldo.
+            </div>
+          </div>
+          <div id="ofInvestmentsGroups" class="mf-of-inv-groups"></div>
+        </section>
+      </div>
+
+      <!-- SECTION 3: TRANSAÇÕES OPEN FINANCE -->
+      <div class="mf-of-section-group mb-4" data-of-section="transactions">
+        <section class="mf-of-panel mf-of-tx-panel" aria-label="Transações Open Finance">
+          <!-- Month Switcher + Inflow/Outflow Totals -->
+          <div class="mf-of-tx-header">
+            <div class="mf-of-month-nav">
+              <button type="button" class="mf-of-circle-btn" id="ofPrevMonthBtn" aria-label="Mês anterior">
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+              <span id="ofTxMonthLabel" class="mf-of-month-label">-- ----</span>
+              <button type="button" class="mf-of-circle-btn" id="ofNextMonthBtn" aria-label="Próximo mês">
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+
+            <div class="mf-of-tx-totals">
+              <span class="mf-of-tx-total is-inflow mf-mono mf-money-blur" title="Total de entradas no mês">
+                <i class="fa-solid fa-arrow-right mf-of-diag-in" aria-hidden="true"></i>
+                <span id="ofTxTotalInflow">R$ 0</span>
+              </span>
+              <span class="mf-of-tx-total is-outflow mf-mono mf-money-blur" title="Total de saídas no mês">
+                <i class="fa-solid fa-arrow-right mf-of-diag-out" aria-hidden="true"></i>
+                <span id="ofTxTotalOutflow">R$ 0</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Search + Account Filter + Direction Segmented Toggle -->
+          <div class="mf-of-tx-filters">
+            <div class="mf-of-search-wrap">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="ofTxSearchInput"
+                class="mf-of-search-input"
+                placeholder="Buscar transação..."
+                aria-label="Buscar transação"
+              />
+            </div>
+
+            <select id="ofTxAccountFilter" class="form-select form-select-sm mf-of-acc-select" aria-label="Filtrar por conta">
+              <option value="all">Todas contas</option>
+            </select>
+
+            <div class="mf-of-dir-toggle" role="group" aria-label="Filtrar por tipo">
+              <button type="button" class="mf-of-dir-btn is-active" data-of-dir="all" aria-pressed="true">Todos</button>
+              <button type="button" class="mf-of-dir-btn" data-of-dir="CREDIT" aria-pressed="false">Entradas</button>
+              <button type="button" class="mf-of-dir-btn" data-of-dir="DEBIT" aria-pressed="false">Saídas</button>
+            </div>
+          </div>
+
+          <!-- Day-Grouped Ledger Rows -->
+          <div id="ofTxLedgerBody" class="mf-of-tx-ledger"></div>
+
+          <!-- Footer Summary Bar -->
+          <div class="mf-of-tx-footer">
+            <span id="ofTxCountLabel" class="text-muted small">0 transações</span>
+            <span class="small">
+              <span class="text-muted">Saldo:</span>
+              <strong id="ofTxNetBalance" class="mf-mono mf-money-blur ms-1">R$ 0</strong>
+            </span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- SECTION 4: GERENCIAR CONEXÕES (Bancos conectados & controles de sincronização) -->
+    <div class="mf-of-section-group mb-4" data-of-section="connections" id="ofConnectionsSection">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <span class="mf-of-kicker">
+          <i class="fa-solid fa-plug mf-of-kicker-icon" aria-hidden="true"></i>
+          <span>Conexões ativas</span>
+        </span>
+      </div>
+      <div id="connectionsContainer" class="mf-of-connections-list"></div>
+    </div>
+
+    <!-- Trust Bar -->
+    <section class="mf-of-trust-bar mt-4" aria-label="Garantias de segurança">
+      <div class="mf-of-trust-item">
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>Acesso somente leitura via Open Finance Brasil</span>
+      </div>
+      <div class="mf-of-trust-item">
+        <i class="fa-solid fa-key"></i>
+        <span>Suas senhas bancárias nunca passam pelo MyFinance</span>
+      </div>
+      <div class="mf-of-trust-item">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>Sincronização inteligente sem lançar itens duplicados</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Confirmar desconexão -->
+  <div class="modal fade" id="disconnectBankModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-link-slash text-danger me-2"></i>Desconectar instituição
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1" id="disconnectBankText">Deseja revogar esta conexão Open Finance?</p>
+          <p class="small text-muted mb-0">
+            A conexão será removida do MyFinance. Os lançamentos já importados continuam preservados no seu histórico.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirmDisconnectBankBtn">Desconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.pluggy.ai/pluggy-connect/v2.10.0/pluggy-connect.js"></script>
+  <script src="/config.js?v=40"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/bankIcons.js?v=44"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/open-finance.js?v=52"></script>
+</body>
+</html>

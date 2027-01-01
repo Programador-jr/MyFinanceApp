@@ -1,5 +1,5 @@
 (() => {
-  const SW_URL = "/sw.js";
+  const SW_URL = "/sw.js?v=38";
   const APP_NAME = "MyFinance";
   const ICON_URL = "/assets/icons/icon-192.png";
   const DISMISS_DAYS = 10;
@@ -70,21 +70,12 @@
     btn.dataset.bound = "1";
   }
 
-  function isMobile() {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-  }
-
   function updateInstallButton() {
     const btn = getInstallButton();
     if (!btn) return;
     bindInstallButton();
 
-    if (isStandalone()) {
-      btn.classList.add("d-none");
-      return;
-    }
-
-    if (localStorage.getItem(INSTALLED_KEY) === "1") {
+    if (isStandalone() || localStorage.getItem(INSTALLED_KEY) === "1") {
       btn.classList.add("d-none");
       return;
     }
@@ -101,6 +92,43 @@
     document.head.appendChild(link);
   }
 
+  function bindNetworkStatusAlerts() {
+    if (window.__pwaNetworkBound) return;
+    window.__pwaNetworkBound = true;
+
+    const LAST_URL_KEY = "mf_pwa_last_url";
+
+    window.addEventListener("offline", () => {
+      try {
+        if (!window.location.pathname.endsWith("/offline.html")) {
+          sessionStorage.setItem(LAST_URL_KEY, window.location.href);
+        }
+      } catch {}
+
+      if (typeof showAlert === "function") {
+        showAlert("Você está offline. Reconecte-se para sincronizar seus dados.", "warning", "wifi");
+      }
+    });
+
+    window.addEventListener("online", () => {
+      if (window.location.pathname.endsWith("/offline.html")) {
+        try {
+          const lastUrl = sessionStorage.getItem(LAST_URL_KEY);
+          if (lastUrl) {
+            window.location.href = lastUrl;
+            return;
+          }
+        } catch {}
+        window.location.href = "/login.html";
+        return;
+      }
+
+      if (typeof showAlert === "function") {
+        showAlert("Conexão restabelecida!", "success", "wifi");
+      }
+    });
+  }
+
   function init() {
     if (initialized) return;
     initialized = true;
@@ -108,79 +136,7 @@
     updateInstallButton();
     if (deferredPrompt) showBanner("default");
     if (isIos()) setTimeout(() => showBanner("ios"), 1200);
-    bindOfflineRedirect();
-    ensureOfflineCached();
-  }
-
-  async function ensureOfflineCached() {
-    if (!("caches" in window)) return;
-    try {
-      const cache = await caches.open("offline-precache");
-      await cache.add("/offline.html");
-    } catch {
-      // ignore caching failures
-    }
-  }
-
-  function bindOfflineRedirect() {
-    if (window.__pwaOfflineBound) return;
-    window.__pwaOfflineBound = true;
-
-    const LAST_URL_KEY = "mf_pwa_last_url";
-    const RELOAD_GUARD_KEY = "mf_pwa_reload_guard";
-    let offlineCheckTimer = null;
-
-    const goOffline = async () => {
-      if (window.location.pathname.endsWith("/offline.html")) return;
-      if (navigator.onLine) return;
-      // Evita re-renderizar offline.html em loop na mesma sessão
-      if (window.__offlineRendered) return;
-      try {
-        sessionStorage.setItem(LAST_URL_KEY, window.location.href);
-        sessionStorage.removeItem(RELOAD_GUARD_KEY);
-      } catch {}
-      try {
-        if ("caches" in window) {
-          const cached = await caches.match("/offline.html", { ignoreSearch: true });
-          if (cached) {
-            // Renderiza a página offline direto do cache para evitar tela padrão do navegador
-            const html = await cached.text();
-            window.__offlineRendered = true;
-            history.replaceState(null, "", "/offline.html");
-            document.open();
-            document.write(html);
-            document.close();
-            return;
-          }
-        }
-      } catch {}
-      window.location.href = "/offline.html";
-    };
-
-    window.addEventListener("offline", () => { void goOffline(); });
-
-    window.addEventListener("online", () => {
-      if (window.location.pathname.endsWith("/offline.html")) {
-        try {
-          if (sessionStorage.getItem(RELOAD_GUARD_KEY) === "1") return;
-          sessionStorage.setItem(RELOAD_GUARD_KEY, "1");
-          const lastUrl = sessionStorage.getItem(LAST_URL_KEY);
-          if (lastUrl) {
-            window.location.href = lastUrl;
-            return;
-          }
-        } catch {}
-        window.location.href = "/index.html";
-      }
-      ensureOfflineCached();
-    });
-
-    if (!navigator.onLine) void goOffline();
-
-    // Fallback: alguns navegadores não disparam o evento "offline"
-    offlineCheckTimer = window.setInterval(() => {
-      if (!navigator.onLine) void goOffline();
-    }, 3000);
+    bindNetworkStatusAlerts();
   }
 
   function buildBanner(mode) {
@@ -209,7 +165,7 @@
             <button class="pwa-btn pwa-btn--ghost" data-action="dismiss">Agora não</button>
           </div>
           <div class="pwa-install-card__hint">
-            No iPhone: toque em Compartilhar e escolha "Adicionar a Tela de Inicio".
+            No iPhone: toque em Compartilhar e escolha "Adicionar à Tela de Início".
           </div>
         </div>
         <button class="pwa-install-card__close" aria-label="Fechar" data-action="dismiss">×</button>
@@ -273,42 +229,25 @@
     if (!("serviceWorker" in navigator)) return;
     try {
       const reg = await navigator.serviceWorker.register(SW_URL);
-      const SW_RELOAD_KEY = "mf_sw_reload_once";
 
       reg.addEventListener("updatefound", () => {
         const nw = reg.installing;
         if (!nw) return;
 
         nw.addEventListener("statechange", () => {
-          if (nw.state === "installed") {
-            // Garante que o offline.html esteja no cache para renderização imediata
-            if ("caches" in window) {
-              caches.open("offline-precache").then((cache) => {
-                cache.add("/offline.html").catch(() => {});
-              }).catch(() => {});
-            }
-
-            if (navigator.serviceWorker.controller) {
-              reg.waiting?.postMessage({ type: "SKIP_WAITING" });
-            }
+          if (nw.state === "installed" && navigator.serviceWorker.controller) {
+            reg.waiting?.postMessage({ type: "SKIP_WAITING" });
           }
         });
       });
 
       if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
 
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        try {
-          sessionStorage.setItem(SW_RELOAD_KEY, "1");
-        } catch {}
-        // Evita loop de reload. Deixe o usuário recarregar manualmente.
-      });
-
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") reg.update().catch(() => {});
       });
     } catch {
-      // keep silent to avoid breaking UX
+      // keep silent
     }
   }
 
@@ -328,7 +267,6 @@
   });
 
   document.addEventListener("DOMContentLoaded", init);
-
   document.addEventListener("navbarLoaded", () => {
     setTimeout(updateInstallButton, 100);
   });

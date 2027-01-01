@@ -104,6 +104,8 @@ document.addEventListener("DOMContentLoaded", () => {
     view: loadStoredViewMode(),
     filtersPanelOpen: false,
     memberNamesById: new Map(),
+    memberAvatarsById: new Map(),
+    categoryMap: new Map(),
     categories: [],
     editingTransactionId: "",
     deletingTransactionId: "",
@@ -335,6 +337,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const id = normalizeId(member?.id || member?._id);
         const name = pickName(member?.name) || pickName(member?.email);
         if (id && name) state.memberNamesById.set(id, name);
+        const avatar = String(member?.avatarUrl || member?.avatar || member?.photoUrl || "").trim();
+        if (id && avatar) state.memberAvatarsById.set(id, avatar);
       });
     } catch (error) {
       if (error?.message && !/404/.test(String(error.message))) {
@@ -768,87 +772,61 @@ document.addEventListener("DOMContentLoaded", () => {
     els.summaryBalance.classList.add(balance >= 0 ? "is-positive" : "is-negative");
   }
 
+  function memberIdOf(tx) {
+    const raw = tx.raw || {};
+    return normalizeId(raw.userId || raw.createdBy || raw.user);
+  }
+
+  // Same card as the Lançamentos page (shared in txCard.js)
   function renderCards(pageItems) {
-    els.cardsWrap.innerHTML = "";
+    if (!window.MFTxCard) return;
+    els.cardsWrap.innerHTML = pageItems
+      .map((tx) => {
+        const memberId = memberIdOf(tx);
+        const title = escapeHtml(tx.description || tx.category);
+        const subParts = [
+          tx.description ? `<span>${escapeHtml(tx.category)}</span>` : "",
+          `<span>${escapeHtml(tx.groupLabel)}</span>`,
+        ];
+        const extras = [
+          window.MFTxCard.bankBadgeHtml(tx.raw),
+          tx.yieldIncome ? '<span class="history-pill">Liquidez diária</span>' : "",
+        ].join("");
+        if (extras) subParts[subParts.length - 1] += extras;
+        return window.MFTxCard.cardHtml({
+          id: tx.apiId,
+          type: tx.type,
+          value: tx.value,
+          title,
+          titleText: tx.description || tx.category,
+          subParts,
+          dateLabel: tx.dateLabel,
+          memberName: tx.actor,
+          memberKey: memberId || tx.actor,
+          memberAvatarUrl: memberId ? state.memberAvatarsById.get(memberId) : "",
+          categoryIcon: window.MFTxCard.categoryIconHtml(tx.category, state.categoryMap),
+          canMutate: Boolean(tx.apiId),
+        });
+      })
+      .join("");
+  }
 
-    pageItems.forEach((tx) => {
-      const toneClass = tx.type === "income" ? "is-income" : "is-expense";
-      const typeBadgeClass = tx.type === "income" ? "is-income" : "is-expense";
-      const typeIcon = tx.type === "income" ? "fa-arrow-down-long" : "fa-arrow-up-long";
-      const canMutate = Boolean(tx.apiId);
-
-      const categoryExtra = tx.yieldIncome
-        ? '<span class="history-pill">Liquidez diária</span>'
-        : "";
-      const actionsHtml = canMutate
-        ? `
-          <div class="history-item-actions">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-primary me-1 history-action-btn"
-              data-action="edit"
-              data-id="${escapeHtml(tx.apiId)}"
-              title="Editar"
-              aria-label="Editar transação"
-            >
-              <i class="fa-solid fa-pen"></i>
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-danger history-action-btn"
-              data-action="delete"
-              data-id="${escapeHtml(tx.apiId)}"
-              title="Excluir"
-              aria-label="Excluir transação"
-            >
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
-        `
-        : "";
-
-      els.cardsWrap.innerHTML += `
-        <article class="col-12 col-md-6 col-xl-4">
-          <div class="history-item-card ${toneClass}">
-            <div class="history-item-head">
-              <span class="history-type-badge ${typeBadgeClass}">
-                <i class="fa-solid ${typeIcon}"></i>
-                ${escapeHtml(tx.typeLabel)}
-              </span>
-              <span class="history-item-date">${escapeHtml(tx.dateLabel)}</span>
-            </div>
-
-            <div class="history-item-meta">
-              <span class="history-item-meta-item">
-                <i class="fa-solid fa-tag"></i>
-                ${escapeHtml(tx.category)}
-                ${categoryExtra}
-              </span>
-              ${tx.description ? `
-              <span class="history-item-meta-item">
-                <i class="fa-solid fa-align-left"></i>
-                ${escapeHtml(tx.description)}
-              </span>
-              ` : ""}
-              <span class="history-item-meta-item">
-                <i class="fa-solid fa-layer-group"></i>
-                ${escapeHtml(tx.groupLabel)}
-              </span>
-              <span class="history-item-meta-item">
-                <i class="fa-solid fa-user"></i>
-                ${escapeHtml(tx.actor)}
-              </span>
-            </div>
-
-            <div class="history-item-footer">
-              <p class="history-item-value ${toneClass}">${escapeHtml(formatMoney(tx.value))}</p>
-              ${actionsHtml}
-            </div>
-          </div>
-        </article>
-      `;
+  function openHistoryDetail(id) {
+    const tx = state.allTransactions.find((item) => item.apiId === String(id));
+    if (!tx || !window.MFTxCard) return;
+    const memberId = memberIdOf(tx);
+    window.MFTxCard.openDetail(tx.raw || {}, {
+      memberName: tx.actor,
+      memberKey: memberId || tx.actor,
+      memberAvatarUrl: memberId ? state.memberAvatarsById.get(memberId) : "",
+      groupLabel: tx.groupLabel,
+      categoryMap: state.categoryMap,
+      canMutate: Boolean(tx.apiId),
+      onEdit: () => openEditTransaction(tx.apiId),
+      onDelete: () => openDeleteTransaction(tx.apiId),
     });
   }
+
 
   function renderTable(pageItems) {
     els.tableBody.innerHTML = "";
@@ -1347,6 +1325,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     els.cardsWrap.addEventListener("click", handleResultActionClick);
+    window.MFTxCard?.bindDetail(els.cardsWrap, openHistoryDetail);
     els.tableBody.addEventListener("click", handleResultActionClick);
 
     els.saveEditBtn.addEventListener("click", saveEditTransaction);
@@ -1378,6 +1357,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadData() {
+    const skel = window.MFSkeleton;
+    const summaryTargets = [els.summaryIncome, els.summaryExpense, els.summaryBalance, els.summaryCount];
+    if (skel) {
+      skel.setTextLoading(summaryTargets, true);
+      els.emptyState?.classList.add("d-none");
+      if (els.tableBody) skel.tableRows(els.tableBody, { rows: 6, cols: 8 });
+      if (els.cardsWrap) skel.cards(els.cardsWrap, { count: 6, colClass: "col-12 col-md-6 col-xl-4", lines: 2 });
+    }
+
     try {
       const [transactionsPayload, categoriesPayload] = await Promise.all([
         apiFetch("/transactions"),
@@ -1388,6 +1376,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const rawTransactions = extractTransactions(transactionsPayload);
       const rawCategories = extractCategories(categoriesPayload);
       state.categories = rawCategories;
+      state.categoryMap = window.MFCategoryIcons ? window.MFCategoryIcons.buildCategoryMap(rawCategories) : new Map();
 
       state.allTransactions = rawTransactions
         .map((tx) => normalizeTransaction(tx))
@@ -1405,6 +1394,11 @@ document.addEventListener("DOMContentLoaded", () => {
       updateSummaryCards();
       renderResults();
       syncView();
+    } finally {
+      if (skel) {
+        skel.setTextLoading(summaryTargets, false);
+        skel.clearBusy([els.tableBody, els.cardsWrap]);
+      }
     }
   }
 

@@ -4,15 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#111111">
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <title>MyFinance - Configurações</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <link href="assets/css/navbar.css" rel="stylesheet" />
-  <link href="assets/css/settings.css" rel="stylesheet" />
-  <link href="assets/css/light-mode.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/settings.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
 </head>
 
 <body>
@@ -24,198 +31,307 @@
     style="z-index: 1055; width: 90%; max-width: 420px;"
   ></div>
 
-  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="fa-solid fa-right-from-bracket text-danger me-2"></i>
-            Confirmar saída
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-
-        <div class="modal-body">
-          <p>Tem certeza que deseja sair do MyFinance?</p>
-          <p class="text-muted small">Você será desconectado e redirecionado para a página de login.</p>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
-        </div>
+  <main class="container-xxl py-3 py-md-4 mf-settings-shell">
+    <header class="mf-settings-header">
+      <div>
+        <h1 class="mf-page-title mb-1">Configurações</h1>
+        <p class="text-muted small mb-0">
+          Gerencie seu perfil, preferências de exibição, segurança de acesso e documentos legais.
+        </p>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <main class="container-xxl py-3 py-md-4">
-    <div class="mb-4">
-      <h3 class="mb-1">
-        <i class="fa-solid fa-gear me-2"></i>Configurações
-      </h3>
-    </div>
+    <div class="mf-settings-layout">
+      <!-- Left Sticky Navigation -->
+      <aside class="mf-settings-sidebar" aria-label="Seções de configurações">
+        <nav class="mf-settings-nav" id="settingsSideNav">
+          <a href="#sec-perfil" class="mf-settings-nav-link is-active" data-settings-nav="sec-perfil">
+            <i class="fa-regular fa-user"></i>
+            <span>Perfil</span>
+          </a>
+          <a href="#sec-aparencia" class="mf-settings-nav-link" data-settings-nav="sec-aparencia">
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            <span>Aparência</span>
+          </a>
+          <a href="#sec-seguranca" class="mf-settings-nav-link" data-settings-nav="sec-seguranca">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Segurança</span>
+          </a>
+          <a href="#sec-legal" class="mf-settings-nav-link" data-settings-nav="sec-legal">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>Legal &amp; LGPD</span>
+          </a>
+          <a href="#sec-risco" class="mf-settings-nav-link is-danger" data-settings-nav="sec-risco">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Zona de risco</span>
+          </a>
+        </nav>
+      </aside>
 
-    <div class="row g-3">
-      <div class="col-12 col-lg-5">
-        <section class="card settings-card h-100">
-          <div class="card-body p-4">
-            <h5 class="settings-title mb-3">Conta</h5>
-
-            <div class="settings-profile">
-              <img id="settingsAvatarImg" class="settings-avatar-img d-none" alt="Avatar" />
-              <span id="settingsAvatarFallback" class="settings-avatar-fallback">U</span>
-
-              <div class="flex-grow-1">
-                <div class="settings-profile-name" id="settingsProfileName">Usuário</div>
-                <div class="settings-profile-email" id="settingsProfileEmail">-</div>
-              </div>
-
-              <span class="settings-avatar-badge" id="settingsAvatarBadge"></span>
+      <!-- Main Settings Content -->
+      <div class="mf-settings-content">
+        <!-- 1. PERFIL -->
+        <section id="sec-perfil" class="mf-set-panel" aria-labelledby="heading-perfil">
+          <div class="mf-set-panel-head">
+            <div>
+              <h2 id="heading-perfil" class="h5 mf-set-panel-title">Perfil</h2>
+              <p class="mf-set-panel-desc">Suas informações de identificação exibidas na conta e no espaço familiar.</p>
             </div>
+          </div>
 
-            <div class="d-grid gap-2 mt-4">
-              <button class="btn btn-outline-primary settings-action-btn" type="button" data-profile-open="name">
-                <i class="fa-solid fa-user-pen me-2"></i>Alterar nome
-              </button>
-
-              <button class="btn btn-outline-primary settings-action-btn" type="button" data-profile-open="avatar">
-                <i class="fa-solid fa-image me-2"></i>Alterar foto de perfil
-              </button>
-            </div>
-
-            <h6 class="settings-subtitle mt-4 mb-2">Ações da conta</h6>
-            <div class="d-grid gap-2">
-              <button
-                class="btn btn-outline-warning settings-action-btn"
-                id="openChangePasswordBtn"
-                data-bs-toggle="modal"
-                data-bs-target="#changePasswordModal"
-                type="button"
-              >
-                <i class="fa-solid fa-key me-2"></i>Alterar senha
-              </button>
-
-              <button
-                class="btn btn-outline-danger settings-action-btn"
-                id="openDeleteAccountBtn"
-                data-bs-toggle="modal"
-                data-bs-target="#deleteAccountModal"
-                type="button"
-              >
-                <i class="fa-solid fa-user-xmark me-2"></i>Excluir conta
-              </button>
-            </div>
-
-            <hr class="my-4" />
-
-            <h6 class="settings-subtitle mb-2">Informações do usuário</h6>
-            <div class="settings-info-grid">
-              <div class="settings-info-item">
-                <span class="label">ID do usuário</span>
-                <strong id="settingsInfoUserId" class="settings-ellipsis">-</strong>
+          <div class="mf-set-identity">
+            <div class="mf-set-identity-left">
+              <div class="mf-set-avatar-wrap">
+                <img id="settingsAvatarImg" class="mf-set-avatar-img d-none" alt="Foto de perfil" />
+                <span id="settingsAvatarFallback" class="mf-set-avatar-fallback">U</span>
               </div>
 
-              <div class="settings-info-item">
-                <span class="label">Email</span>
-                <strong id="settingsInfoEmail" class="settings-ellipsis">-</strong>
-              </div>
-
-              <div class="settings-info-item">
-                <span class="label">Família</span>
-                <strong id="settingsInfoFamilyId" class="settings-ellipsis">-</strong>
-              </div>
-
-              <div class="settings-info-item">
-                <span class="label">Membro desde</span>
-                <strong id="settingsInfoCreatedAt" class="settings-ellipsis">-</strong>
-              </div>
-
-              <div class="settings-info-item settings-info-item-full">
-                <span class="label">Status do email</span>
-                <div class="settings-email-status">
-                  <strong id="settingsInfoEmailVerified" class="settings-email-badge is-pending">
+              <div class="mf-set-identity-meta">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="mf-set-profile-name" id="settingsProfileName">Usuário</span>
+                  <span id="settingsInfoEmailVerified" class="mf-set-status-pill is-pending">
                     <i class="fa-solid fa-circle-exclamation"></i>
                     <span>Pendente</span>
-                  </strong>
+                  </span>
+                </div>
+                <div class="mf-set-profile-email" id="settingsProfileEmail">-</div>
+              </div>
+            </div>
 
-                  <button class="btn btn-sm btn-outline-primary d-none" id="resendVerificationBtn" type="button">
-                    <i class="fa-solid fa-paper-plane me-1"></i>Reenviar link
-                  </button>
+            <div class="mf-set-identity-actions">
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-profile-open="avatar">
+                <i class="fa-regular fa-image me-1"></i>Alterar foto
+              </button>
+              <button class="btn btn-sm btn-primary" type="button" data-profile-open="name">
+                <i class="fa-solid fa-pen me-1"></i>Alterar nome
+              </button>
+            </div>
+          </div>
+
+          <div class="mf-set-rows">
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Endereço de e-mail</span>
+                <span class="mf-set-row-sub">Usado para login, alertas e recuperação de senha.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <span id="settingsInfoEmail" class="mf-set-value-mono">-</span>
+                <button class="btn btn-sm btn-outline-secondary d-none" id="resendVerificationBtn" type="button">
+                  <i class="fa-solid fa-paper-plane me-1"></i>Reenviar link
+                </button>
+              </div>
+            </div>
+
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Membro desde</span>
+                <span class="mf-set-row-sub">Data de criação da sua conta no MyFinance.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <span id="settingsInfoCreatedAt" class="mf-set-value-mono">-</span>
+              </div>
+            </div>
+
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Espaço familiar</span>
+                <span class="mf-set-row-sub">Compartilhe as finanças da casa com quem você confia.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <span id="settingsInfoFamilyId" class="mf-set-value-mono">-</span>
+                <a href="family.html" class="btn btn-sm btn-outline-secondary">
+                  Gerenciar
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. APARÊNCIA & PREFERÊNCIAS -->
+        <section id="sec-aparencia" class="mf-set-panel" aria-labelledby="heading-aparencia">
+          <div class="mf-set-panel-head">
+            <div>
+              <h2 id="heading-aparencia" class="h5 mf-set-panel-title">Aparência e preferências</h2>
+              <p class="mf-set-panel-desc">Escolha o tema da interface e controle a exibição de valores sensíveis.</p>
+            </div>
+          </div>
+
+          <div class="mf-set-body-block">
+            <div class="mf-set-field-label">Tema da interface</div>
+            <div class="mf-set-theme-grid" role="group" aria-label="Tema da interface">
+              <button class="mf-set-theme-card theme-option" data-theme="system" type="button">
+                <span class="mf-theme-thumb is-system" aria-hidden="true">
+                  <span class="mf-thumb-half is-dark"></span>
+                  <span class="mf-thumb-half is-light"></span>
+                </span>
+                <span class="mf-theme-card-meta">
+                  <strong>Sistema</strong>
+                  <small>Segue o dispositivo</small>
+                </span>
+              </button>
+
+              <button class="mf-set-theme-card theme-option" data-theme="dark" type="button">
+                <span class="mf-theme-thumb is-dark" aria-hidden="true">
+                  <span class="mf-thumb-bar"></span>
+                  <span class="mf-thumb-lines"><span></span><span></span></span>
+                </span>
+                <span class="mf-theme-card-meta">
+                  <strong>Escuro</strong>
+                  <small>Grafite de baixo brilho</small>
+                </span>
+              </button>
+
+              <button class="mf-set-theme-card theme-option" data-theme="light" type="button">
+                <span class="mf-theme-thumb is-light" aria-hidden="true">
+                  <span class="mf-thumb-bar"></span>
+                  <span class="mf-thumb-lines"><span></span><span></span></span>
+                </span>
+                <span class="mf-theme-card-meta">
+                  <strong>Claro</strong>
+                  <small>Papel de alto contraste</small>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mf-set-rows">
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Modo privacidade</span>
+                <span class="mf-set-row-sub">Desfoca saldos, faturas e valores monetários em todas as telas.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <div class="form-check form-switch mb-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="settingsPrivacySwitch"
+                    aria-label="Ativar modo privacidade"
+                  />
                 </div>
               </div>
             </div>
           </div>
         </section>
-      </div>
 
-      <div class="col-12 col-lg-7">
-        <section class="card settings-card h-100">
-          <div class="card-body p-4">
-            <h5 class="settings-title mb-3">Aparência</h5>
+        <!-- 3. SEGURANÇA & ACESSO -->
+        <section id="sec-seguranca" class="mf-set-panel" aria-labelledby="heading-seguranca">
+          <div class="mf-set-panel-head">
+            <div>
+              <h2 id="heading-seguranca" class="h5 mf-set-panel-title">Segurança e sessão</h2>
+              <p class="mf-set-panel-desc">Proteja sua conta com senha forte e gerencie o acesso neste dispositivo.</p>
+            </div>
+          </div>
 
-            <div class="mb-3">
-              <label class="form-label">Cor do perfil</label>
-              <div class="d-flex gap-2 profile-color-picker" id="settingsColorPicker">
-                <button class="profile-color" type="button" data-color="blue" title="Azul"></button>
-                <button class="profile-color" type="button" data-color="purple" title="Roxo"></button>
-                <button class="profile-color" type="button" data-color="yellow" title="Amarelo"></button>
-                <button class="profile-color" type="button" data-color="red" title="Vermelho"></button>
-                <button class="profile-color" type="button" data-color="mint" title="#00FA9A"></button>
-                <button class="profile-color" type="button" data-color="spring" title="#00FF7F"></button>
-                <button class="profile-color" type="button" data-color="magenta" title="#D02090"></button>
+          <div class="mf-set-rows">
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Senha de acesso</span>
+                <span class="mf-set-row-sub">Altere sua senha periodicamente. Todas as sessões anteriores são invalidadas.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  id="openChangePasswordBtn"
+                  data-bs-toggle="modal"
+                  data-bs-target="#changePasswordModal"
+                  type="button"
+                >
+                  <i class="fa-solid fa-key me-1"></i>Alterar senha
+                </button>
               </div>
             </div>
 
-            <hr class="my-4" />
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Open Finance (Pluggy)</span>
+                <span class="mf-set-row-sub">Revise ou revogue conexões bancárias somente leitura vinculadas à família.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <a href="open-finance.html" class="btn btn-sm btn-outline-secondary">
+                  <i class="fa-solid fa-building-columns me-1"></i>Gerenciar bancos
+                </a>
+              </div>
+            </div>
 
-            <div>
-              <label class="form-label d-block">Tema do app</label>
-              <div class="settings-theme-grid">
-                <button class="settings-theme-btn theme-option" data-theme="system" type="button">
-                  <span class="icon"><i class="fa-solid fa-display"></i></span>
-                  <span class="text">
-                    <strong>Sistema</strong>
-                    <small>Acompanha o dispositivo</small>
-                  </span>
-                </button>
-
-                <button class="settings-theme-btn theme-option" data-theme="dark" type="button">
-                  <span class="icon"><i class="fa-solid fa-moon"></i></span>
-                  <span class="text">
-                    <strong>Escuro</strong>
-                    <small>Mais conforto no noturno</small>
-                  </span>
-                </button>
-
-                <button class="settings-theme-btn theme-option" data-theme="light" type="button">
-                  <span class="icon"><i class="fa-solid fa-sun"></i></span>
-                  <span class="text">
-                    <strong>Claro</strong>
-                    <small>Visual limpo e objetivo</small>
-                  </span>
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Encerrar sessão</span>
+                <span class="mf-set-row-sub">Desconecte sua conta com segurança neste navegador.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  data-bs-toggle="modal"
+                  data-bs-target="#logoutConfirmModal"
+                  type="button"
+                >
+                  <i class="fa-solid fa-right-from-bracket me-1"></i>Sair da conta
                 </button>
               </div>
             </div>
           </div>
         </section>
-      </div>
 
-      <div class="col-12">
-        <section class="card settings-card settings-session-card">
-          <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <!-- 4. DOCUMENTOS LEGAIS & LGPD -->
+        <section id="sec-legal" class="mf-set-panel" aria-labelledby="heading-legal">
+          <div class="mf-set-panel-head">
             <div>
-              <h5 class="settings-title mb-1">Sessão</h5>
-              <p class="text-muted mb-0 settings-session-text">Finalize seu acesso neste dispositivo com segurança.</p>
+              <h2 id="heading-legal" class="h5 mf-set-panel-title">Documentos legais e LGPD</h2>
+              <p class="mf-set-panel-desc">Transparência sobre privacidade, direitos do titular e condições de uso.</p>
             </div>
+          </div>
 
-            <button
-              class="btn btn-danger"
-              data-bs-toggle="modal"
-              data-bs-target="#logoutConfirmModal"
-              type="button"
-            >
-              <i class="fa-solid fa-right-from-bracket me-2"></i>Sair da conta
-            </button>
+          <div class="mf-set-rows">
+            <a class="mf-set-row mf-set-row-link" href="privacidade.html">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Política de Privacidade (LGPD)</span>
+                <span class="mf-set-row-sub">Como coletamos, protegemos e permitimos exportar ou excluir seus dados.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <i class="fa-solid fa-chevron-right mf-set-chevron"></i>
+              </div>
+            </a>
+
+            <a class="mf-set-row mf-set-row-link" href="termos.html">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Termos de Uso</span>
+                <span class="mf-set-row-sub">Condições de utilização, responsabilidades e políticas da plataforma.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <i class="fa-solid fa-chevron-right mf-set-chevron"></i>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <!-- 5. ZONA DE RISCO -->
+        <section id="sec-risco" class="mf-set-panel mf-set-panel-danger" aria-labelledby="heading-risco">
+          <div class="mf-set-panel-head">
+            <div>
+              <h2 id="heading-risco" class="h5 mf-set-panel-title text-danger">Zona de risco</h2>
+              <p class="mf-set-panel-desc">Ações permanentes e irreversíveis na sua conta.</p>
+            </div>
+          </div>
+
+          <div class="mf-set-rows">
+            <div class="mf-set-row">
+              <div class="mf-set-row-label">
+                <span class="mf-set-row-title">Excluir conta permanentemente</span>
+                <span class="mf-set-row-sub">Apaga seu acesso e seus dados vinculados. Não pode ser desfeito.</span>
+              </div>
+              <div class="mf-set-row-control">
+                <button
+                  class="btn btn-sm btn-outline-danger"
+                  id="openDeleteAccountBtn"
+                  data-bs-toggle="modal"
+                  data-bs-target="#deleteAccountModal"
+                  type="button"
+                >
+                  <i class="fa-solid fa-user-xmark me-1"></i>Excluir conta
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -226,15 +342,15 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="fa-solid fa-key text-warning me-2"></i>Alterar senha
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-key me-2"></i>Alterar senha
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">Senha atual</label>
+            <label class="form-label" for="currentPasswordInput">Senha atual</label>
             <input id="currentPasswordInput" class="form-control" type="password" autocomplete="current-password" />
             <div class="mt-2">
               <button
@@ -248,7 +364,7 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Nova senha</label>
+            <label class="form-label" for="newPasswordInput">Nova senha</label>
             <input id="newPasswordInput" class="form-control" type="password" autocomplete="new-password" />
             <div class="form-text">
               Mínimo 8 caracteres, pelo menos uma letra maiúscula e um número.
@@ -256,14 +372,14 @@
           </div>
 
           <div>
-            <label class="form-label">Confirmar nova senha</label>
+            <label class="form-label" for="confirmNewPasswordInput">Confirmar nova senha</label>
             <input id="confirmNewPasswordInput" class="form-control" type="password" autocomplete="new-password" />
           </div>
         </div>
 
         <div class="modal-footer">
           <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-warning" id="saveNewPasswordBtn" type="button">
+          <button class="btn btn-primary" id="saveNewPasswordBtn" type="button">
             <i class="fa-solid fa-check me-2"></i>Salvar senha
           </button>
         </div>
@@ -275,25 +391,33 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Excluir conta
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
           <p class="mb-2">Esta ação é permanente e não pode ser desfeita.</p>
-          <p class="text-muted small mb-3">
-            Se você for o owner de uma família com outros membros, remova os membros antes de excluir sua conta.
-          </p>
+          <div id="deleteAccountFamilyNotice" class="alert alert-warning py-2 px-3 small mb-3 d-none"></div>
+
+          <div id="deleteSuccessorGroup" class="mb-3 d-none">
+            <label class="form-label" for="deleteNewOwnerSelect">Novo administrador da família</label>
+            <select id="deleteNewOwnerSelect" class="form-select">
+              <option value="">Selecione um membro...</option>
+            </select>
+            <div class="form-text">
+              O membro escolhido assumirá a administração e todos os outros membros serão avisados por notificação e e-mail.
+            </div>
+          </div>
 
           <div class="mb-3">
-            <label class="form-label">Confirme sua senha</label>
+            <label class="form-label" for="deleteAccountPasswordInput">Confirme sua senha</label>
             <input id="deleteAccountPasswordInput" class="form-control" type="password" autocomplete="current-password" />
           </div>
 
           <div>
-            <label class="form-label">Digite EXCLUIR para confirmar</label>
+            <label class="form-label" for="deleteAccountConfirmInput">Digite EXCLUIR para confirmar</label>
             <input id="deleteAccountConfirmInput" class="form-control text-uppercase" type="text" placeholder="EXCLUIR" />
           </div>
         </div>
@@ -309,15 +433,13 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/idleLogout.js"></script>
-  <script src="js/loadNavbar.js"></script>
-  <script src="js/profileMenu.js"></script>
-  <script src="js/settings.js"></script>
+  <script src="/config.js?v=38"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/settings.js?v=42"></script>
 </body>
 </html>
-
-

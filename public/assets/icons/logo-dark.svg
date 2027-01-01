@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 64" fill="none" role="img" aria-label="MyFinance">
+  <defs>
+    <linearGradient id="mf-logo-dark-core" x1="24" y1="40" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(-7 0)">
+    <path d="M11 26Q11 24 13 24H17Q19 24 19 26V43Q19 45 21 45H38Q40 45 40 47V51Q40 53 38 53H18Q11 53 11 46Z" fill="#f2f3f5" />
+    <path d="M53 38Q53 40 51 40H47Q45 40 45 38V21Q45 19 43 19H26Q24 19 24 17V13Q24 11 26 11H46Q53 11 53 18Z" fill="#f2f3f5" />
+    <rect x="24" y="24" width="16" height="16" rx="4" fill="url(#mf-logo-dark-core)" />
+  </g>
+  <text x="58" y="44" fill="#f2f3f5" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="35" font-weight="700" letter-spacing="-1.05">MyFinance</text>
+</svg>

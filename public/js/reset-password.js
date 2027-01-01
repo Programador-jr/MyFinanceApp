@@ -28,15 +28,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const token = params.get("token");
 
   if (!token) {
-    showAlert("Token inválido ou ausente", "danger", "triangle-exclamation");
-    setTimeout(() => (window.location.href = "index.html"), 1500);
+    showAlert("Este link de redefinição não é válido. Peça um novo link.", "danger", "triangle-exclamation");
+    setTimeout(() => (window.location.href = "login.html"), 1500);
     return;
   }
 
   // Botão voltar ao login
   if (backToLoginBtn) {
     backToLoginBtn.addEventListener("click", () => {
-      window.location.href = "index.html";
+      window.location.href = "login.html";
     });
   }
 

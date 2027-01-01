@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <title>MyFinance - Fatura do Cartão</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/cards.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet" />
+</head>
+<body>
+  <div id="loadNavbar"></div>
+
+  <div
+    id="alert-container"
+    class="position-fixed top-0 start-50 translate-middle-x mt-3"
+    style="z-index: 1055; width: 90%; max-width: 420px;"
+  ></div>
+
+  <div class="container-xxl py-3 py-md-4">
+    <!-- Top Bar: Back + Month Switcher + Actions -->
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <a href="cards.html" class="mf-cd-back-link" id="cdBackLink">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Voltar para Cartões</span>
+        </a>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2" id="cdToolbarActions">
+        <div class="mf-month-nav" role="group" aria-label="Selecionar mês da fatura">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="cdPrevMonthBtn" aria-label="Mês anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <span class="mf-month-nav-label" id="cdMonthLabel">---</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="cdNextMonthBtn" aria-label="Próximo mês">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap d-none" id="cdSyncBtn" title="Atualizar compras e pagamentos automáticos deste cartão">
+          <i class="fa-solid fa-rotate me-1"></i>Atualizar fatura
+        </button>
+
+        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="cdAddPurchaseBtn">
+          <i class="fa-solid fa-plus me-1"></i>Lançar compra
+        </button>
+
+        <button type="button" class="btn btn-sm btn-primary text-nowrap" id="cdPayInvoiceBtn">
+          <i class="fa-solid fa-check me-1"></i>Pagar fatura
+        </button>
+      </div>
+    </div>
+
+    <!-- Error / Not Found State -->
+    <div id="cdErrorState" class="card p-5 text-center mb-4 d-none" role="status">
+      <i class="fa-regular fa-credit-card fa-3x text-muted mb-3 align-self-center" aria-hidden="true"></i>
+      <h2 class="h5 mb-2">Cartão não encontrado</h2>
+      <p class="text-muted small mb-3">O cartão solicitado não existe ou foi removido.</p>
+      <div>
+        <a href="cards.html" class="btn btn-primary btn-sm">Voltar para Cartões</a>
+      </div>
+    </div>
+
+    <!-- Main Content Shell -->
+    <div id="cdContentShell">
+      <!-- Card Identity Hero + 6-Month Timeline Strip -->
+      <section class="mf-cd-hero theme-graphite mb-3" id="cdHeroPanel" aria-label="Dados do cartão">
+        <div class="mf-cd-hero-top">
+          <div class="mf-cd-hero-id">
+            <div id="cdBankIconWrap"></div>
+            <div class="min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="mf-cd-hero-title" id="cdCardName">Carregando...</h1>
+                <span class="mf-inv-status" id="cdInvoiceStatusBadge">Aberta</span>
+              </div>
+              <div class="mf-cd-hero-meta" id="cdCardMeta">
+                <span>--</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge text-bg-secondary d-none" id="cdOpenFinanceBadge">
+              <i class="fa-solid fa-building-columns me-1"></i>Open Finance
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="cdEditCardBtn">
+              <i class="fa-solid fa-pen me-1"></i>Editar
+            </button>
+          </div>
+        </div>
+
+        <div class="mf-cd-hero-chiprow" aria-hidden="true">
+          <span class="mf-cc-chip"></span>
+          <i class="fa-solid fa-wifi mf-cc-contactless"></i>
+        </div>
+
+        <div class="mf-cd-hero-bottom">
+          <span class="mf-cc-face-number" id="cdCardNumber">•••• •••• •••• ••••</span>
+          <span id="cdCardBrand"></span>
+        </div>
+
+        <div id="cdMonthsStrip" class="mf-cd-months-strip" role="tablist" aria-label="Faturas recentes"></div>
+      </section>
+
+      <!-- Paid Confirmation Banner (Manual or Automatic Open Finance) -->
+      <div id="cdPaidBanner" class="mf-cd-paid-banner mb-3 d-none" role="status">
+        <div class="d-flex align-items-center gap-2">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <span id="cdPaidBannerText">Fatura paga</span>
+        </div>
+        <span class="badge text-bg-success d-none" id="cdAutoPaidChip">
+          <i class="fa-solid fa-bolt me-1"></i>Computado automaticamente
+        </span>
+      </div>
+
+      <!-- 4-Column Invoice & Limit KPIs -->
+      <section class="mf-ledger-strip mf-cards-summary-strip mb-3" aria-label="Resumo da fatura">
+        <div class="mf-strip-cell">
+          <span class="mf-strip-label" id="cdTotalLabel">Total da fatura</span>
+          <strong id="cdInvoiceTotal" class="mf-strip-value mf-money-blur">R$ 0,00</strong>
+          <span class="small text-muted mt-1" id="cdDatesCaption">Fechamento -- · Vencimento --</span>
+        </div>
+
+        <div class="mf-strip-cell">
+          <span class="mf-strip-label">
+            <span class="mf-ledger-dot mf-ledger-dot--outflow" aria-hidden="true"></span>
+            Limite utilizado
+          </span>
+          <strong id="cdUsedLimit" class="mf-strip-value mf-money-blur">R$ 0,00</strong>
+          <div class="mf-cc-progress-track mt-2">
+            <div id="cdLimitBarFill" class="mf-cc-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="mf-strip-cell">
+          <span class="mf-strip-label">
+            <span class="mf-ledger-dot mf-ledger-dot--inflow" aria-hidden="true"></span>
+            Limite disponível
+          </span>
+          <strong id="cdAvailableLimit" class="mf-strip-value mf-strip-value--inflow mf-money-blur">R$ 0,00</strong>
+          <span class="small text-muted mt-1 mf-money-blur" id="cdTotalLimitCaption">de R$ 0,00</span>
+        </div>
+
+        <div class="mf-strip-cell">
+          <span class="mf-strip-label">Lançamentos</span>
+          <strong id="cdItemsCount" class="mf-strip-value">0</strong>
+          <span class="small text-muted mt-1 mf-money-blur" id="cdAvgTicketCaption">Ticket médio R$ 0,00</span>
+        </div>
+      </section>
+
+      <!-- 2-Column Ledger & Category Breakdown -->
+      <div class="mf-cd-layout">
+        <!-- Main Column: Invoice Transactions -->
+        <section class="mf-cd-panel" aria-label="Transações da fatura">
+          <div class="mf-cd-panel-head">
+            <span class="mf-kicker">
+              <i class="fa-solid fa-receipt mf-kicker-icon" aria-hidden="true"></i>
+              <span>Transações da fatura</span>
+            </span>
+            <span class="small text-muted" id="cdFilteredSummary">0 lançamentos</span>
+          </div>
+
+          <div class="mf-cd-tx-filters">
+            <input
+              type="search"
+              id="cdSearchInput"
+              class="form-control form-control-sm"
+              placeholder="Buscar compra, estabelecimento ou observação..."
+              aria-label="Buscar compra na fatura"
+            />
+            <select id="cdCategoryFilter" class="form-select form-select-sm" aria-label="Filtrar por categoria">
+              <option value="all">Todas categorias</option>
+            </select>
+          </div>
+
+          <div id="cdTransactionsBody"></div>
+
+          <div id="cdTransactionsEmpty" class="text-center py-5 px-3 text-muted d-none">
+            <i class="fa-solid fa-receipt fa-2x mb-2 opacity-50"></i>
+            <div class="fw-semibold">Nenhuma compra encontrada nesta fatura</div>
+            <div class="small mt-1">Adicione uma nova compra ou altere o mês/filtro selecionado.</div>
+          </div>
+
+          <div class="mf-cd-tx-foot">
+            <span class="text-muted" id="cdFooterCount">0 lançamentos</span>
+            <span>
+              <span class="text-muted">Subtotal:</span>
+              <strong class="mf-mono mf-money-blur ms-1" id="cdFooterTotal">R$ 0,00</strong>
+            </span>
+          </div>
+        </section>
+
+        <!-- Sidebar: Category Breakdown -->
+        <aside class="mf-cd-panel" aria-label="Gastos por categoria">
+          <div class="mf-cd-panel-head">
+            <span class="mf-kicker">
+              <i class="fa-solid fa-chart-pie mf-kicker-icon" aria-hidden="true"></i>
+              <span>Por categoria</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none small d-none" id="cdClearCatFilterBtn">
+              Limpar filtro
+            </button>
+          </div>
+
+          <div id="cdCategoriesList" class="mf-cd-cat-list"></div>
+          <div id="cdCategoriesEmpty" class="text-center py-4 px-3 text-muted small d-none">
+            Sem gastos categorizados nesta fatura.
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Compra neste Cartão -->
+  <div class="modal fade" id="cdPurchaseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-bag-shopping text-primary me-2"></i>Nova compra no cartão
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="cdPurchaseDescInput">Descrição</label>
+              <input type="text" class="form-control" id="cdPurchaseDescInput" placeholder="Ex.: Supermercado, Farmácia, Viagem..." maxlength="160" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cdPurchaseTotalInput">Valor total (R$)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="cdPurchaseTotalInput" data-money-mask="brl" placeholder="0,00" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cdPurchaseInstallmentsInput">Parcelas</label>
+              <input type="number" class="form-control" id="cdPurchaseInstallmentsInput" min="1" max="48" value="1" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cdPurchaseDateInput">Data da compra</label>
+              <input type="date" class="form-control" id="cdPurchaseDateInput" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cdPurchaseCategorySelect">Categoria</label>
+              <select class="form-select" id="cdPurchaseCategorySelect"></select>
+            </div>
+
+            <div class="col-12">
+              <div class="mf-purchase-preview" id="cdPurchasePreviewBox">
+                Informe o valor e a data para calcular a fatura inicial automaticamente.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="cdSavePurchaseBtn">
+            <i class="fa-solid fa-check me-2"></i>Lançar compra
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pagar Fatura Consolidada -->
+  <div class="modal fade" id="cdPayInvoiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-file-invoice-dollar text-primary me-2"></i>Pagar fatura consolidada
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mb-3 small text-muted" id="cdPayInvoiceMeta"></div>
+
+          <div class="mb-3">
+            <label class="form-label" for="cdPayInvoiceAmountInput">Valor pago (R$)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="cdPayInvoiceAmountInput" data-money-mask="brl" placeholder="0,00" />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="cdPayInvoiceDateInput">Data do pagamento</label>
+            <input type="date" class="form-control" id="cdPayInvoiceDateInput" />
+          </div>
+
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="cdPayInvoiceSyncWallet" checked />
+            <label class="form-check-label small" for="cdPayInvoiceSyncWallet">
+              Lançar pagamento da fatura como despesa na carteira
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="cdConfirmPayInvoiceBtn">
+            <i class="fa-solid fa-check me-2"></i>Confirmar pagamento
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Cartão -->
+  <div class="modal fade" id="cdEditCardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-pen text-primary me-2"></i>Editar cartão
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-sm-8">
+              <label class="form-label" for="cdEditNameInput">Nome do cartão</label>
+              <input type="text" class="form-control" id="cdEditNameInput" maxlength="80" />
+            </div>
+            <div class="col-12 col-sm-4">
+              <label class="form-label" for="cdEditLast4Input">Final (4 dígitos)</label>
+              <input type="text" class="form-control" id="cdEditLast4Input" inputmode="numeric" maxlength="4" />
+            </div>
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cdEditLimitInput">Limite (R$)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="cdEditLimitInput" data-money-mask="brl" />
+            </div>
+            <div class="col-6 col-sm-3">
+              <label class="form-label" for="cdEditClosingInput">Fechamento</label>
+              <input type="number" class="form-control" id="cdEditClosingInput" min="1" max="28" />
+            </div>
+            <div class="col-6 col-sm-3">
+              <label class="form-label" for="cdEditDueInput">Vencimento</label>
+              <input type="number" class="form-control" id="cdEditDueInput" min="1" max="28" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="cdSaveEditCardBtn">
+            <i class="fa-solid fa-check me-2"></i>Salvar alterações
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/config.js?v=41"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/bankIcons.js?v=44"></script>
+  <script src="js/categoryIcons.js?v=42"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/card-detail.js?v=52"></script>
+</body>
+</html>

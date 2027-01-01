@@ -4,15 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#111111">
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <title>MyFinance - Lançamentos</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <link href="assets/css/navbar.css" rel="stylesheet" />
-  <link href="assets/css/transactions.css" rel="stylesheet" />
-  <link href="assets/css/light-mode.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/transactions.css?v=52" rel="stylesheet" />
+  <link href="assets/css/tx-card.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
 </head>
 
 <body>
@@ -24,115 +32,169 @@
     style="z-index: 1055; width: 90%; max-width: 420px;"
   ></div>
 
-  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="fa-solid fa-right-from-bracket text-danger me-2"></i> Confirmar saída
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-
-        <div class="modal-body">
-          <p>Tem certeza que deseja sair do MyFinance?</p>
-          <p class="text-muted small">Você será desconectado e redirecionado para a página de login.</p>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
-        </div>
+  <div class="container-xxl py-3 py-md-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+      <h1 class="mf-page-title mb-0">
+        <i class="fa-solid fa-list" aria-hidden="true"></i> Lançamentos
+      </h1>
+      <div class="d-flex flex-wrap align-items-center gap-2 mf-tx-header-actions">
+        <a href="open-finance.html" class="btn btn-outline-secondary btn-sm">
+          <i class="fa-solid fa-building-columns me-1"></i> Open Finance
+        </a>
+        <button type="button" class="btn btn-outline-primary btn-sm btn-cta-gradient" id="openImportCsvBtn">
+          <i class="fa-solid fa-file-import me-1"></i> Importar extrato
+        </button>
       </div>
     </div>
-  </div>
 
-  <div class="container-xxl py-3 py-md-4">
-    <h3 class="mb-4">
-      <i class="fa-solid fa-list"></i> Lançamentos
-    </h3>
+    <section id="pendingApprovalsSection" class="mf-pending-card mb-4 d-none" aria-label="Lançamentos pendentes de aprovação">
+      <a id="pending" tabindex="-1"></a>
+      <div class="mf-pending-head">
+        <div>
+          <div class="mf-kicker">
+            <i class="fa-solid fa-clock text-warning" aria-hidden="true"></i>
+            <span>Pendentes de categoria</span>
+          </div>
+          <div class="small text-muted mt-1" id="pendingApprovalsSubtitle">
+            Lançamentos importados do seu banco sem categoria. Escolha uma categoria e aprove para somar no seu painel.
+          </div>
+        </div>
+        <span class="badge text-bg-warning" id="pendingApprovalsBadge">0 pendentes</span>
+      </div>
+      <div id="pendingApprovalsList"></div>
+    </section>
 
-    <div class="card p-4 mb-4 shadow-sm">
-      <form id="transactionForm" class="row g-3">
-        <div class="col-12 col-md-3">
-          <label class="form-label">Tipo</label>
-          <select class="form-select" id="type" required>
-            <option value="income">Entrada</option>
-            <option value="expense">Saída</option>
-          </select>
+    <div class="card p-3 p-md-4 mb-4 shadow-sm mf-tx-entry-card">
+      <div class="mf-tx-entry-head mb-3">
+        <div>
+          <h2 class="h6 mb-0 fw-bold">Novo lançamento</h2>
+          <span class="small text-muted">Registre entradas e saídas rapidamente</span>
         </div>
 
-        <div class="col-12 col-md-3">
-          <label class="form-label">Valor</label>
-          <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="value" data-money-mask="brl" required />
-        </div>
-
-        <div class="col-12 col-md-3">
-          <label class="form-label">Descrição</label>
-          <input type="text" class="form-control" id="description" placeholder="Opcional" />
-        </div>        
-
-        <div class="col-12 col-md-3">
-          <label class="form-label">Categoria</label>
-          <select class="form-select" id="category" required></select>
-        </div>
-
-        <div class="col-12 col-md-3 d-flex align-items-end">
-          <button type="button" class="btn btn-outline-primary btn-cta-gradient" id="openCategoryBtn">
-            Nova Categoria
+        <div class="mf-tx-type-seg" id="txTypeSegmented" role="group" aria-label="Tipo de lançamento">
+          <button type="button" class="mf-tx-type-btn is-expense is-active" data-tx-type="expense" aria-pressed="true">
+            <i class="fa-solid fa-arrow-up-long me-1"></i>Saída
+          </button>
+          <button type="button" class="mf-tx-type-btn is-income" data-tx-type="income" aria-pressed="false">
+            <i class="fa-solid fa-arrow-down-long me-1"></i>Entrada
           </button>
         </div>
+        <select class="form-select d-none" id="type" required aria-hidden="true" tabindex="-1">
+          <option value="expense" selected>Saída</option>
+          <option value="income">Entrada</option>
+        </select>
+      </div>
 
-        <div class="col-12 col-md-3">
-          <label class="form-label">Grupo</label>
+      <form id="transactionForm" class="row g-3 align-items-start mf-tx-form-clean">
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label" for="value">Valor</label>
+          <div class="input-group mf-tx-amount-group">
+            <span class="input-group-text">R$</span>
+            <input type="text" inputmode="decimal" autocomplete="off" class="form-control mf-tx-amount-input" id="value" data-money-mask="brl" placeholder="0,00" required />
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-lg-4">
+          <label class="form-label" for="category">Categoria</label>
+          <div class="mf-cat-select-wrap" id="txCatSelectWrap">
+            <select class="form-select mf-cat-native-select" id="category" required></select>
+            <button type="button" class="mf-cat-select-trigger form-select" id="txCatSelectTrigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="mf-cat-select-value" id="txCatSelectValue">Selecione...</span>
+            </button>
+            <div class="mf-cat-select-menu d-none" id="txCatSelectMenu" role="listbox" aria-label="Selecionar categoria">
+              <div class="mf-cat-select-search-wrap">
+                <input type="search" class="form-control form-control-sm" id="txCatSearchInput" placeholder="Filtrar categorias..." autocomplete="off" />
+              </div>
+              <div class="mf-cat-select-options" id="txCatSelectOptions"></div>
+              <button type="button" class="mf-cat-select-create-btn" id="txInlineCreateCategoryBtn">
+                <i class="fa-solid fa-plus"></i>
+                <span>Nova categoria</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-5">
+          <label class="form-label" for="date">Data</label>
+          <input type="date" class="form-control" id="date" data-mf-datepicker data-quick-dates="1" required />
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-5">
+          <label class="form-label" for="description">Descrição</label>
+          <input type="text" class="form-control" id="description" placeholder="Ex.: Supermercado, Uber, Salário..." />
+        </div>
+
+        <div class="col-12 col-md-8 col-lg-5">
+          <label class="form-label" for="group">Classificação</label>
           <select class="form-select" id="group" required>
+            <option value="variable" selected>Variável</option>
             <option value="fixed">Fixo</option>
-            <option value="variable">Variável</option>
             <option value="planned">Previsto</option>
             <option value="unexpected">Imprevisto</option>
           </select>
         </div>
 
-        <div class="col-12 col-md-3">
-          <label class="form-label">Data</label>
-          <input type="date" class="form-control" id="date" required />
-        </div>
-
-        <div class="col-12 text-end">
-          <button class="btn-outline-success btn-success w-sm-auto" type="submit">
-            <i class="fa-solid fa-plus"></i> Salvar
+        <div class="col-12 col-md-4 col-lg-2 d-grid align-self-end">
+          <button class="btn btn-primary btn-cta-gradient mf-tx-submit-btn" type="submit">
+            <i class="fa-solid fa-check me-1"></i> Lançar
           </button>
         </div>
       </form>
     </div>
 
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-md-4">
-        <div class="alert alert-success shadow-soft h-100">
-          <i class="fa-solid fa-arrow-down-long me-2"></i> Entrada
-          <strong id="monthIncome" class="d-block mt-1 fs-5">R$ 0,00</strong>
-        </div>
+    <section class="mf-ledger-strip mb-4" aria-label="Resumo do mês atual">
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label">
+          <span class="mf-ledger-dot mf-ledger-dot--inflow" aria-hidden="true"></span>
+          Entradas no mês
+        </span>
+        <strong id="monthIncome" class="mf-strip-value mf-strip-value--inflow">R$ 0,00</strong>
       </div>
 
-      <div class="col-12 col-md-4">
-        <div class="alert alert-danger shadow-soft h-100">
-          <i class="fa-solid fa-arrow-up-long me-2"></i> Saída
-          <strong id="monthExpense" class="d-block mt-1 fs-5">R$ 0,00</strong>
-        </div>
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label">
+          <span class="mf-ledger-dot mf-ledger-dot--outflow" aria-hidden="true"></span>
+          Saídas no mês
+        </span>
+        <strong id="monthExpense" class="mf-strip-value mf-strip-value--outflow">R$ 0,00</strong>
       </div>
 
-      <div class="col-12 col-md-4">
-        <div class="alert alert-secondary shadow-soft h-100">
-          <i class="fa-solid fa-scale-balanced me-2"></i> Saldo
-          <strong id="monthBalance" class="d-block mt-1 fs-5">R$ 0,00</strong>
-        </div>
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label">Saldo do mês</span>
+        <strong id="monthBalance" class="mf-strip-value">R$ 0,00</strong>
       </div>
-    </div>
+    </section>
+
+    <section class="card p-4 mb-4 shadow-sm mf-rec-card" aria-label="Receitas recorrentes">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0">
+              <i class="fa-solid fa-repeat me-2 text-muted"></i>Receitas Recorrentes
+            </h2>
+            <span class="mf-rec-pill" id="recActiveCount">0 ativas</span>
+          </div>
+          <div class="small text-muted mt-1">
+            Previsão mensal: <strong class="font-monospace mf-money-blur" id="recProjectedMonthly">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-outline-primary btn-sm" id="openNewRecIncomeBtn">
+          <i class="fa-solid fa-plus me-1"></i>Nova receita recorrente
+        </button>
+      </div>
+
+      <div id="recurringIncomesList" class="mf-rec-list"></div>
+
+      <div id="recurringIncomesEmpty" class="text-center py-3 text-muted small d-none">
+        Cadastre salário, freelas fixos ou aluguéis recebidos para lançar suas entradas mensais em 1 clique.
+      </div>
+    </section>
 
     <div class="card p-4 shadow-sm">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h5 class="mb-0">Últimos 5 lançamentos</h5>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0">Últimos 5 lançamentos</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2 mf-tx-header-actions">
           <div class="btn-group transactions-view-switch" role="group" aria-label="Modo de visualização">
             <button
               id="transactionsViewCardsBtn"
@@ -182,7 +244,7 @@
 
       <div id="transactionsEmptyState" class="empty-state d-none">
         <i class="fa-solid fa-receipt"></i>
-        <h6>Nenhum lançamento recente</h6>
+        <h3 class="h6">Nenhum lançamento recente</h3>
       </div>
     </div>
   </div>
@@ -191,13 +253,13 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="fa-solid fa-pen"></i> Editar Transação</h5>
-          <button class="btn-close" data-bs-dismiss="modal"></button>
+          <h2 class="h5 modal-title"><i class="fa-solid fa-pen"></i> Editar Transação</h2>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
           <div class="mb-2">
-            <label class="form-label">Tipo</label>
+            <label class="form-label" for="editType">Tipo</label>
             <select class="form-select" id="editType">
               <option value="income">Entrada</option>
               <option value="expense">Saída</option>
@@ -205,17 +267,17 @@
           </div>
 
           <div class="mb-2">
-            <label class="form-label">Valor</label>
+            <label class="form-label" for="editValue">Valor</label>
             <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="editValue" data-money-mask="brl" />
           </div>
 
           <div class="mb-2">
-            <label class="form-label">Categoria</label>
+            <label class="form-label" for="editCategory">Categoria</label>
             <select class="form-select" id="editCategory" required></select>
           </div>
 
           <div class="mb-2">
-            <label class="form-label">Grupo</label>
+            <label class="form-label" for="editGroup">Grupo</label>
             <select class="form-select" id="editGroup">
               <option value="fixed">Fixo</option>
               <option value="variable">Variável</option>
@@ -225,12 +287,12 @@
           </div>
 
           <div class="mb-2">
-            <label class="form-label">Data</label>
-            <input type="date" class="form-control" id="editDate" />
+            <label class="form-label" for="editDate">Data</label>
+            <input type="date" class="form-control" id="editDate" data-mf-datepicker />
           </div>
 
           <div class="mb-2">
-            <label class="form-label">Descrição</label>
+            <label class="form-label" for="editDescription">Descrição</label>
             <input type="text" class="form-control" id="editDescription" placeholder="Opcional" />
           </div>
         </div>
@@ -249,10 +311,10 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i> Confirmar exclusão
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
@@ -272,25 +334,27 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-tags text-primary me-2"></i> Nova Categoria
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">Nome da categoria</label>
+            <label class="form-label" for="newCategoryName">Nome da categoria</label>
             <input type="text" class="form-control" id="newCategoryName" placeholder="Ex: Alimentação, Transporte..." />
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Tipo</label>
+            <label class="form-label" for="newCategoryType">Tipo</label>
             <select class="form-select" id="newCategoryType">
               <option value="income">Entrada</option>
               <option value="expense">Saída</option>
             </select>
           </div>
+
+          <div id="txNewCategoryPicker" class="mb-1"></div>
         </div>
 
         <div class="modal-footer">
@@ -301,14 +365,175 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/idleLogout.js"></script>
-  <script src="js/transactions.js"></script>
-  <script src="js/loadNavbar.js"></script>
-  <script src="js/profileMenu.js"></script>
+  <div class="modal fade" id="importCsvModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-file-import text-primary me-2"></i> Importar extrato do banco
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <p class="small text-muted">
+            Baixe o extrato em <strong>CSV</strong> no site ou app do seu banco e envie aqui. Valores negativos (ou marcados com D) entram como saída; positivos, como entrada. Você confere os lançamentos antes de importar.
+          </p>
+
+          <div class="mb-3">
+            <label class="form-label" for="importCsvFile">Arquivo do extrato</label>
+            <input type="file" class="form-control" id="importCsvFile" accept=".csv,.txt,text/csv,text/plain" aria-describedby="importCsvPreview" />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="importCsvDefaultCategory">Categoria padrão (quando o extrato não informar)</label>
+            <input type="text" class="form-control" id="importCsvDefaultCategory" value="Importado" />
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="importCsvSkipDuplicates" checked />
+            <label class="form-check-label small" for="importCsvSkipDuplicates">
+              Ignorar lançamentos duplicados já existentes
+            </label>
+          </div>
+
+          <div id="importCsvPreview" class="mf-import-preview d-none" aria-live="polite"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="confirmImportCsvBtn" disabled>
+            <i class="fa-solid fa-upload me-1"></i> Importar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Receita Recorrente -->
+  <div class="modal fade" id="recurringIncomeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title" id="recIncomeModalTitle">
+            <i class="fa-solid fa-repeat text-primary me-2"></i>Nova receita recorrente
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" id="recIncomeId" />
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="recIncomeName">Nome da receita</label>
+              <input type="text" class="form-control" id="recIncomeName" placeholder="Ex.: Salário CLT, Freelance mensal, Aluguel..." maxlength="100" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="recIncomeAmount">Valor previsto (R$)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="recIncomeAmount" data-money-mask="brl" placeholder="0,00" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="recIncomeFrequency">Frequência</label>
+              <select class="form-select" id="recIncomeFrequency">
+                <option value="monthly">Mensal</option>
+                <option value="biweekly">Quinzenal</option>
+                <option value="weekly">Semanal</option>
+                <option value="annual">Anual</option>
+              </select>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="recIncomeCategory">Categoria</label>
+              <select class="form-select" id="recIncomeCategory"></select>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="recIncomeNextDate">Próximo recebimento</label>
+              <input type="date" class="form-control" id="recIncomeNextDate" data-mf-datepicker />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label" for="recIncomeNotes">Observação (opcional)</label>
+              <input type="text" class="form-control" id="recIncomeNotes" placeholder="Ex.: 5º dia útil, conta principal" maxlength="300" />
+            </div>
+
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="recIncomeActive" checked />
+                <label class="form-check-label small" for="recIncomeActive">Receita ativa na previsão mensal</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="saveRecIncomeBtn">
+            <i class="fa-solid fa-check me-2"></i>Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Recebimento -->
+  <div class="modal fade" id="receiveRecurringModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-circle-check text-success me-2"></i>Confirmar recebimento
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="small text-muted mb-3" id="receiveRecMeta"></div>
+
+          <div class="mb-3">
+            <label class="form-label" for="receiveRecAmount">Valor recebido (R$)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="receiveRecAmount" data-money-mask="brl" placeholder="0,00" />
+            <div class="form-text">Ajuste caso tenha recebido bônus, horas extras ou descontos neste mês.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="receiveRecDate">Data do recebimento</label>
+            <input type="date" class="form-control" id="receiveRecDate" data-mf-datepicker />
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label" for="receiveRecNote">Nota (opcional)</label>
+            <input type="text" class="form-control" id="receiveRecNote" placeholder="Ex.: Com PLR / adiantamento" maxlength="200" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="confirmReceiveRecBtn">
+            <i class="fa-solid fa-check me-2"></i>Lançar entrada
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/config.js?v=40"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/bankIcons.js?v=44"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/categoryIcons.js?v=42"></script>
+  <script src="js/txCard.js?v=2"></script>
+  <script src="js/datePicker.js?v=42"></script>
+  <script src="js/csvImport.js?v=1"></script>
+  <script src="js/transactions.js?v=44"></script>
+  <script src="js/recurringIncomes.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
 </body>
 </html>

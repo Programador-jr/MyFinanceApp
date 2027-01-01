@@ -31,22 +31,7 @@ body::before {
 
 .history-title {
   color: var(--history-text);
-  font-weight: 700;
-  padding-bottom: 10px;
   margin: 0 !important;
-  position: relative;
-  display: inline-block;
-}
-
-.history-title::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 60px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--history-primary), var(--history-primary-light));
-  border-radius: 3px;
 }
 
 .history-subtitle {
@@ -56,7 +41,7 @@ body::before {
 .card {
   background: var(--history-bg-soft);
   border: 1px solid var(--history-border);
-  border-radius: 16px;
+  border-radius: var(--mf-radius-panel);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -164,7 +149,7 @@ body::before {
 .form-select {
   border-radius: 10px;
   border: 1px solid var(--history-border);
-  background: rgba(15, 23, 42, 0.82);
+  background-color: rgba(15, 23, 42, 0.82);
   color: var(--history-text);
 }
 
@@ -176,7 +161,7 @@ body::before {
 .form-select:focus {
   border-color: rgba(var(--history-primary-rgb), 0.95);
   box-shadow: 0 0 0 0.2rem rgba(var(--history-primary-rgb), 0.18);
-  background: rgba(15, 23, 42, 0.95);
+  background-color: rgba(15, 23, 42, 0.95);
   color: var(--history-text);
 }
 
@@ -197,7 +182,7 @@ body::before {
   min-height: 38px;
   font-size: 0.88rem;
   border-color: rgba(var(--history-primary-rgb), 0.22);
-  background: rgba(15, 23, 42, 0.62);
+  background-color: rgba(15, 23, 42, 0.62);
 }
 
 .history-metric-card {
@@ -344,8 +329,8 @@ body::before {
   background: rgba(34, 197, 94, 0.16);
   color: #bbf7d0;
   border-radius: 999px;
-  font-size: 0.66rem;
-  padding: 0.08rem 0.5rem;
+  font-size: 0.75rem;
+  padding: 0.12rem 0.55rem;
 }
 
 .history-item-footer {
@@ -457,7 +442,8 @@ body::before {
   margin-bottom: 0.8rem;
 }
 
-.history-empty-state h6 {
+.history-empty-state h6,
+.history-empty-state .h6 {
   margin-bottom: 0.4rem;
 }
 
@@ -547,14 +533,14 @@ body::before {
 
 [data-bs-theme="light"] .form-control,
 [data-bs-theme="light"] .form-select {
-  background: #ffffff;
+  background-color: #ffffff;
   color: #0f172a;
   border-color: rgba(15, 23, 42, 0.14);
 }
 
 [data-bs-theme="light"] .form-control:focus,
 [data-bs-theme="light"] .form-select:focus {
-  background: #ffffff;
+  background-color: #ffffff;
   color: #0f172a;
 }
 

@@ -22,6 +22,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const confirmPasswordInput = document.getElementById("confirmPassword");
   const inviteCodeInput = document.getElementById("inviteCode");
 
+  // Convite aberto por link: o código já vem preenchido.
+  const pendingInvite = window.MFInvite?.get?.() || "";
+  if (pendingInvite && inviteCodeInput && !inviteCodeInput.value) {
+    inviteCodeInput.value = pendingInvite;
+  }
+
   // UI elements
   const submitBtn = document.getElementById("submitBtn");
   const strengthFill = document.getElementById("strengthFill");
@@ -216,13 +222,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Clique no container alterna a checkbox (mantendo seu padrão visual)
+  // Clique ou teclado alterna a checkbox (mantendo acessibilidade WCAG)
   if (termsCheck && termsCheckbox) {
+    const toggleTerms = () => {
+      const checked = termsCheckbox.classList.toggle("checked");
+      termsCheck.setAttribute("aria-checked", checked ? "true" : "false");
+      validateAll();
+    };
     termsCheck.addEventListener("click", (event) => {
       const target = event.target;
       if (target instanceof Element && target.closest(".terms-link")) return;
-      termsCheckbox.classList.toggle("checked");
-      validateAll();
+      toggleTerms();
+    });
+    termsCheck.addEventListener("keydown", (event) => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        toggleTerms();
+      }
     });
   }
 
@@ -262,11 +278,13 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       // Usa o formato novo do apiFetch
       await apiFetch("/auth/register", "POST", payload);
+      // O cadastro já colocou a pessoa na família do convite.
+      if (payload.inviteCode) window.MFInvite?.clear?.();
 
       showAlert("Conta criada com sucesso! Verifique seu email.", "success", "envelope");
 
       setTimeout(() => {
-        window.location.href = "index.html";
+        window.location.href = "login.html";
       }, 1500);
     } catch (err) {
       showAlert(err.message || "Erro ao criar conta", "danger", "triangle-exclamation");

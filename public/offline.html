@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0f1a" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <title>Offline | MyFinance</title>
 
   <style>
@@ -51,7 +54,8 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { height: 100%; }
+    html, body { height: 100%; overflow-x: hidden; }
+    .linkBtn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
     body {
       margin: 0;
       font-family: var(--font);
@@ -170,39 +174,28 @@
     }
 
     .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      background:
-        radial-gradient(circle at 30% 30%, rgba(var(--mf-primary-rgb), 0.85), rgba(var(--mf-primary-rgb), 0.15)),
-        radial-gradient(circle at 70% 70%, rgba(139, 92, 246, 0.45), rgba(139,92,246,0.12));
-      border: 1px solid var(--stroke);
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: radial-gradient(120% 120% at 25% 15%, #1d222c 0%, #0b0c0e 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: var(--shadow-soft);
       position: relative;
       overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .logo::after{
-      content:"";
-      position:absolute;
-      inset:-40%;
-      background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.55), transparent 65%);
-      transform: rotate(10deg);
-      animation: sheen 2.2s ease-in-out infinite;
-      opacity: 0.55;
-    }
-    @keyframes sheen {
-      0% { transform: translateX(-40%) rotate(10deg); opacity: 0; }
-      35% { opacity: .55; }
-      65% { opacity: .55; }
-      100% { transform: translateX(40%) rotate(10deg); opacity: 0; }
+      display: none;
     }
 
     .brand h1 {
-      font-size: 16px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
       margin: 0;
-      opacity: 0.9;
+      opacity: 0.96;
     }
 
     .headline {
@@ -362,6 +355,13 @@
       grid-template-columns: 1fr;
       gap: 16px;
       padding: 0 28px 18px;
+    }
+    .mid[hidden] {
+      display: none !important;
+    }
+    .dot.is-online {
+      background: var(--good);
+      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.18);
     }
     @media (max-width: 860px) { .mid { padding: 0 18px 16px; } }
 
@@ -647,7 +647,19 @@
       <div class="top">
         <div>
           <div class="brand">
-            <div class="logo" aria-hidden="true"></div>
+            <div class="logo" aria-hidden="true">
+              <svg viewBox="11 11 42 42" width="22" height="22" fill="none">
+                <defs>
+                  <linearGradient id="mf-offline-core" x1="24" y1="40" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#3b82f6" />
+                    <stop offset="100%" stop-color="#34d399" />
+                  </linearGradient>
+                </defs>
+                <path d="M11 26Q11 24 13 24H17Q19 24 19 26V43Q19 45 21 45H38Q40 45 40 47V51Q40 53 38 53H18Q11 53 11 46Z" fill="#f2f3f5" />
+                <path d="M53 38Q53 40 51 40H47Q45 40 45 38V21Q45 19 43 19H26Q24 19 24 17V13Q24 11 26 11H46Q53 11 53 18Z" fill="#f2f3f5" />
+                <rect x="24" y="24" width="16" height="16" rx="4" fill="url(#mf-offline-core)" />
+              </svg>
+            </div>
             <h1>MyFinance</h1>
           </div>
 
@@ -697,7 +709,7 @@
         <aside class="panel" aria-label="O que você pode fazer offline">
           <div class="panelTitle">
             <h3>Enquanto isso…</h3>
-            <span class="chip"><span class="dot" aria-hidden="true"></span> Conexão ausente</span>
+            <span class="chip"><span class="dot" id="statusChipDot" aria-hidden="true"></span> <span id="statusChipText">Conexão ausente</span></span>
           </div>
 
           <ul>
@@ -705,7 +717,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M20 7h-9l-2 2H4v10h16V7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
               </svg>
-              <span>Você pode ver páginas que já estavam em cache (se o Service Worker tiver salvado).</span>
+              <span>Você ainda pode ver páginas que já tinham sido abertas antes.</span>
             </li>
 
             <li class="li">
@@ -727,13 +739,13 @@
                 <path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2"/>
               </svg>
-              <span>Se você estiver no app instalado (PWA), ele abre mesmo offline (dependendo do cache).</span>
+              <span>Se você usa o app instalado no celular, ele abre mesmo sem internet.</span>
             </li>
           </ul>
         </aside>
       </div>
 
-      <div class="mid">
+      <div class="mid" id="onlineBanner" hidden>
         <div class="status" aria-live="polite">
           <div class="statusLeft">
             <div class="wifi" aria-hidden="true">
@@ -779,7 +791,7 @@
           <span id="timeNow">—</span> • <span id="connNow">offline</span>
         </div>
         <div>
-          <a href="#" id="btnWhy">Por que isso acontece?</a>
+          <button type="button" id="btnWhy" class="linkBtn">Por que isso acontece?</button>
         </div>
       </footer>
 
@@ -843,7 +855,7 @@
               </svg>
               <div>
                 <b>Troque entre Wi-Fi e dados móveis</b><br/>
-                Às vezes a rede atual está instável ou sem rota.
+                Às vezes a rede atual está instável.
               </div>
             </li>
 
@@ -853,8 +865,8 @@
                 <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2"/>
               </svg>
               <div>
-                <b>Se estiver no PWA</b><br/>
-                Feche e abra o app. Algumas páginas podem já estar em cache.
+                <b>Se estiver no app instalado</b><br/>
+                Feche e abra o app. Algumas páginas podem já estar salvas.
               </div>
             </li>
 
@@ -923,8 +935,8 @@
                 <path d="M20 7h-9l-2 2H4v10h16V7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
               </svg>
               <div>
-                <b>Conteúdo não estava em cache</b><br/>
-                Se o Service Worker não salvou aquela rota/arquivo, ele não consegue entregar offline.
+                <b>Página ainda não salva</b><br/>
+                Páginas que você nunca abriu antes não ficam disponíveis sem internet.
               </div>
             </li>
 
@@ -935,8 +947,8 @@
                 <path d="M4 12h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
               <div>
-                <b>Servidor/API indisponível</b><br/>
-                Mesmo com internet, se a API estiver fora, algumas páginas/ações podem falhar.
+                <b>Serviço em manutenção</b><br/>
+                Mesmo com internet, o MyFinance pode estar passando por uma atualização rápida.
               </div>
             </li>
 
@@ -967,8 +979,14 @@
 
       const statusTitle = $("statusTitle");
       const statusDesc = $("statusDesc");
+      const onlineBanner = $("onlineBanner");
+      const statusChipDot = $("statusChipDot");
+      const statusChipText = $("statusChipText");
       const timeNow = $("timeNow");
       const connNow = $("connNow");
+
+      let lastKnownOnline = false;
+      let checkingConnection = false;
 
       // ------------------ helpers ------------------
       function formatNow() {
@@ -988,14 +1006,52 @@
       }
 
       function setConnUI(isOnline) {
-        connNow.textContent = isOnline ? "online" : "offline";
+        lastKnownOnline = Boolean(isOnline);
+        connNow.textContent = lastKnownOnline ? "online" : "offline";
 
-        if (isOnline) {
-          statusTitle.textContent = "Conexão detectada ✅";
-          statusDesc.textContent = "Sua internet voltou. Você pode recarregar a página agora.";
-        } else {
-          statusTitle.textContent = "Sem conexão no momento";
-          statusDesc.textContent = "Verifique Wi-Fi/dados móveis e tente recarregar.";
+        if (onlineBanner) {
+          onlineBanner.hidden = !lastKnownOnline;
+        }
+        if (statusChipDot) {
+          statusChipDot.classList.toggle("is-online", lastKnownOnline);
+        }
+        if (statusChipText) {
+          statusChipText.textContent = lastKnownOnline ? "Conexão restabelecida" : "Conexão ausente";
+        }
+
+        if (lastKnownOnline) {
+          statusTitle.textContent = "Conexão detectada";
+          statusDesc.textContent = "A conexão com o servidor voltou. Você pode recarregar a página agora.";
+        }
+      }
+
+      async function checkRealConnection() {
+        if (checkingConnection) return lastKnownOnline;
+        if (!navigator.onLine) {
+          setConnUI(false);
+          return false;
+        }
+
+        checkingConnection = true;
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 3000) : null;
+
+        try {
+          const res = await fetch("/api/?_ping=" + Date.now(), {
+            method: "GET",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+            signal: controller ? controller.signal : undefined,
+          });
+          const reachable = Boolean(res && res.ok);
+          setConnUI(reachable);
+          return reachable;
+        } catch {
+          setConnUI(false);
+          return false;
+        } finally {
+          if (timer) clearTimeout(timer);
+          checkingConnection = false;
         }
       }
 
@@ -1136,24 +1192,22 @@
       // Diagnóstico (botão principal)
       $("btnCopy").addEventListener("click", copyDiagnostics);
 
-      // Atualização de estado online/offline
-      window.addEventListener("online", () => setConnUI(true));
-      window.addEventListener("offline", () => setConnUI(false));
+      // Atualização de estado online/offline (verifica resposta real do servidor)
+      window.addEventListener("online", () => { checkRealConnection(); });
+      window.addEventListener("offline", () => { setConnUI(false); });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkRealConnection();
+      });
 
-      // Atualiza relógio/estado na primeira carga
+      // Começa oculto até confirmar conexão real com o servidor
       timeNow.textContent = formatNow();
-      setConnUI(navigator.onLine);
+      setConnUI(false);
+      checkRealConnection();
 
       setInterval(() => { timeNow.textContent = formatNow(); }, 30_000);
-
-      // opcional: se voltar online, você pode auto-recarregar (comentado por padrão)
-      window.addEventListener("online", () => {
-        setTimeout(() => {
-          if (document.visibilityState === "visible") {
-            // location.reload();
-          }
-        }, 900);
-      });
+      setInterval(() => {
+        if (document.visibilityState === "visible") checkRealConnection();
+      }, 8_000);
     })();
   </script>
 </body>
