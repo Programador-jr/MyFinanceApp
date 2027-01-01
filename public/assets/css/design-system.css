@@ -3736,3 +3736,14 @@ html[data-family-role="member"] :is(
 ) {
   display: none !important;
 }
+
+/* Painel de notificações no celular: o desfoque e o will-change da barra do topo
+   prendem elementos "fixed" dentro dela, e o painel abria fora da tela. */
+@media (max-width: 767.98px) {
+  .mf-navbar:has(.mf-notif-dropdown.show) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    will-change: auto !important;
+    transform: none !important;
+  }
+}
