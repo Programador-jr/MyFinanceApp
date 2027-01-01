@@ -4,17 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#111111">
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
 
   <title>MyFinance | Dashboard</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link href="assets/css/navbar.css" rel="stylesheet">
-  <link href="assets/css/dashboard.css" rel="stylesheet">
-  <link href="assets/css/periodFilter.css" rel="stylesheet">
-  <link href="assets/css/light-mode.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1">
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet">
+  <link href="assets/css/dashboard.css?v=57" rel="stylesheet">
+  <link href="assets/css/periodFilter.css?v=42" rel="stylesheet">
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=57" rel="stylesheet">
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
 </head>
 <body>
 
@@ -25,71 +32,22 @@
      style="z-index: 1055; width: 90%; max-width: 420px;">
 </div>
 
-<div class="modal fade" id="inviteModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-sm modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title"><i class="fa-solid fa-people-roof"></i> Código da família</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="mb-2">
-          <label class="form-label small">Código</label>
-          <input id="inviteCodeInput" class="form-control invite-code-input" readonly>
-        </div>
-
-        <div class="d-flex gap-2">
-          <button id="copyInviteBtn" class="btn btn-outline-primary ">
-            <i class="fa-regular fa-copy"></i> Copiar
-          </button>
-          <button id="regenInviteBtn" class="btn btn-outline-danger ">
-            <i class="fa-solid fa-rotate"></i> Gerar novo
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">
-          <i class="fa-solid fa-right-from-bracket text-danger me-2"></i>
-          Confirmar saída
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <p>Tem certeza que deseja sair do MyFinance?</p>
-        <p class="text-muted small">Você será desconectado e redirecionado para a página de login.</p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="modal fade" id="periodModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content period-modal">
       <div class="modal-header border-0">
-        <h5 class="modal-title">Definir mês</h5>
+        <h2 class="h5 modal-title">Definir mês</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
 
       <div class="modal-body">
         <div class="row g-3">
           <div class="col-6">
-            <label class="form-label text-muted">Mês</label>
+            <label class="form-label text-muted" for="pickerMonth">Mês</label>
             <select id="pickerMonth" class="form-select period-select"></select>
           </div>
           <div class="col-6">
-            <label class="form-label text-muted">Ano</label>
+            <label class="form-label text-muted" for="pickerYear">Ano</label>
             <select id="pickerYear" class="form-select period-select"></select>
           </div>
         </div>
@@ -107,29 +65,42 @@
 </div>
 
 <div class="container-xxl py-3 py-md-4">
-  <div class="col-12 mb-3">
-    <div class="row align-items-center g-2">
-      <div class="d-none d-lg-block col-lg-3"></div>
+  <h1 class="visually-hidden">Dashboard</h1>
+  <div class="mf-page-flip-scene" id="mfDashboardFlipScene">
+    <div class="mf-page-flip-card" id="mfDashboardFlipCard">
+      <div class="mf-page-flip-face mf-page-flip-front" id="mfDashboardFront">
+  <section class="mf-ledger-hero mb-4" aria-label="Resumo financeiro do período">
+    <div class="mf-ledger-toolbar">
+      <div class="mf-ledger-period">
+        <button type="button" class="period-nav" id="prevPeriod" aria-label="Mês anterior">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
 
-      <div class="col-12 col-md-8 col-lg-6 mx-auto mx-lg-0">
-        <div class="period-bar d-flex align-items-center justify-content-between">
-          <button type="button" class="period-nav" id="prevPeriod" aria-label="Mês anterior">
-            <i class="fa-solid fa-chevron-left"></i>
-          </button>
+        <button type="button" class="period-center" id="openPeriodPicker" data-bs-toggle="modal" data-bs-target="#periodModal">
+          <span id="periodLabel">-- ----</span>
+          <i class="fa-regular fa-calendar"></i>
+        </button>
 
-          <button type="button" class="period-center" id="openPeriodPicker" data-bs-toggle="modal" data-bs-target="#periodModal">
-            <span id="periodLabel">-- ----</span>
-            <i class="fa-regular fa-calendar ms-2"></i>
-          </button>
-
-          <button type="button" class="period-nav" id="nextPeriod" aria-label="Próximo mês">
-            <i class="fa-solid fa-chevron-right"></i>
-          </button>
-          
-        </div>
+        <button type="button" class="period-nav" id="nextPeriod" aria-label="Próximo mês">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
       </div>
 
-      <div class="col-12 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start">
+      <div class="mf-ledger-toolbar-actions">
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm mf-overview-launch-btn"
+          id="openOverviewChartBtn"
+          title="Virar página para o painel gráfico animado dos indicadores"
+          aria-label="Virar página para indicadores gráficos"
+        >
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+          <span>Indicadores</span>
+        </button>
+
+        <a href="transactions.html" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-plus me-1"></i> Novo lançamento
+        </a>
       </div>
 
       <div class="d-none">
@@ -137,71 +108,148 @@
         <select id="year" class="form-select"></select>
       </div>
     </div>
+
+    <div class="mf-ledger-grid">
+      <div class="mf-ledger-primary">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <span class="mf-ledger-caption">Saldo acumulado</span>
+          <button
+            type="button"
+            class="mf-balance-adjust-btn"
+            id="openBalanceConfigBtn"
+            data-bs-toggle="modal"
+            data-bs-target="#balanceConfigModal"
+            title="Ajustar composição, bens e dinheiro em papel"
+          >
+            <i class="fa-solid fa-sliders me-1"></i>Ajustar saldo
+          </button>
+        </div>
+        <div id="balance" class="mf-ledger-balance">R$ 0,00</div>
+        <span id="balanceCompositionNote" class="mf-ledger-note">Balanço geral entre todas as entradas e saídas</span>
+      </div>
+
+      <div class="mf-ledger-side">
+        <div class="mf-ledger-stat">
+          <div class="mf-ledger-stat-meta">
+            <span class="mf-ledger-dot mf-ledger-dot--inflow" aria-hidden="true"></span>
+            <span class="mf-ledger-stat-label">Entradas no mês</span>
+          </div>
+          <div id="income" class="mf-ledger-stat-value mf-ledger-stat-value--inflow value-positive">R$ 0,00</div>
+        </div>
+
+        <div class="mf-ledger-stat">
+          <div class="mf-ledger-stat-meta">
+            <span class="mf-ledger-dot mf-ledger-dot--outflow" aria-hidden="true"></span>
+            <span class="mf-ledger-stat-label">Saídas no mês</span>
+          </div>
+          <div id="expense" class="mf-ledger-stat-value mf-ledger-stat-value--outflow value-negative">R$ 0,00</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="dashboardPendingApprovalsBanner" class="mf-pending-banner mb-4 d-none" role="status">
+    <div class="mf-pending-banner-left">
+      <span class="mf-pending-banner-icon" aria-hidden="true">
+        <i class="fa-solid fa-tag"></i>
+      </span>
+      <div>
+        <div class="fw-semibold small" id="dashboardPendingTitle">Lançamentos bancários aguardam categoria</div>
+        <div class="text-muted small">Aprove e escolha uma categoria em Lançamentos para contar no saldo e nas entradas/saídas.</div>
+      </div>
+    </div>
+    <a href="transactions.html#pending" class="btn btn-sm btn-warning fw-semibold text-nowrap">
+      <i class="fa-solid fa-check-double me-1"></i>Revisar pendentes
+    </a>
   </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-12 col-md-4">
-      <div class="alert alert-success p-4 p-md-3 shadow-sm h-100">
-        <i class="fa-solid fa-arrow-down-long me-2"></i> Entrada
-        <div id="income" class="value-positive fs-4 fw-semibold">R$ 0,00</div>
+  <section id="dashboardBankAccountsSection" class="mf-home-banks-card mb-4 d-none" aria-label="Contas bancárias integradas">
+    <div class="mf-home-banks-head">
+      <div>
+        <div class="mf-kicker">
+          <i class="fa-solid fa-landmark mf-kicker-icon" aria-hidden="true"></i>
+          <span>Contas bancárias</span>
+        </div>
+        <div id="dashboardBankAccountsTotal" class="mf-home-banks-total mf-mono mf-money-blur">R$ 0,00</div>
+        <div id="dashboardBankAccountsHint" class="mf-home-banks-hint">
+          Escolha quais bancos entram no saldo acumulado, entradas e saídas.
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="open-finance.html" class="btn btn-sm btn-outline-secondary text-nowrap">
+          <i class="fa-solid fa-building-columns me-1"></i>Open Finance
+        </a>
       </div>
     </div>
+    <div id="dashboardBankAccountsList" class="mf-home-banks-list"></div>
+  </section>
 
-    <div class="col-12 col-md-4">
-      <div class="alert alert-danger p-4 p-md-3 shadow-sm h-100">
-        <i class="fa-solid fa-arrow-up-long me-2"></i> Saída
-        <div id="expense" class="value-negative fs-4 fw-semibold">R$ 0,00</div>
-      </div>
-    </div>
+  <div id="dashboardDueAlerts" class="d-none mb-4"></div>
 
-    <div class="col-12 col-md-4">
-      <div class="alert alert-secondary p-4 p-md-3 shadow-sm h-100">
-        <i class="fa-solid fa-scale-balanced me-2"></i> Saldo liquido
-        <div id="balance" class="fs-4 fw-semibold">R$ 0,00</div>
-      </div>
+  <div id="dashboardBudgetSection" class="row mb-4 d-none">
+    <div class="col-12 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+      <h2 class="h5 mb-0"><i class="fa-solid fa-bullseye me-2"></i> Orçamentos do mês</h2>
+      <a href="budgets.html" class="btn btn-outline-primary btn-sm btn-cta-gradient">
+        <i class="fa-solid fa-sliders me-1"></i> Gerenciar orçamentos
+      </a>
     </div>
+    <div id="dashboardBudgetsList" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3"></div>
   </div>
 
   <div class="row mb-4" id="boxesSection">
     <div class="col-12 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
-      <h5 class="mb-0"><i class="fa-solid fa-piggy-bank me-2"></i> Caixinhas</h5>
+      <div class="min-w-0">
+        <h2 class="h5 mb-0"><i class="fa-solid fa-piggy-bank me-2" aria-hidden="true"></i> Caixinhas</h2>
+        <div id="boxesSectionSummary" class="mf-box-section-summary d-none"></div>
+      </div>
 
-      <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
-        <div id="boxesMoreWrap" class="d-none">
-          <a href="boxes.html" class="btn btn-outline-primary btn-cta-gradient w-sm-auto" id="seeMoreBoxesBtn">
-            <i class="fa-solid fa-layer-group me-1"></i> Ver outras caixinhas
-          </a>
-        </div>
-
-        <a href="boxes.html" class="btn btn-outline-primary btn-cta-gradient w-sm-auto" id="newBoxBtnDashboard">
-          <i class="fa-solid fa-plus me-1"></i> Nova Caixinha
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="boxes.html" class="btn btn-sm btn-outline-secondary d-none" id="seeMoreBoxesBtn">
+          Ver todas <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i>
+        </a>
+        <a href="boxes.html" class="btn btn-sm btn-outline-primary btn-cta-gradient" id="newBoxBtnDashboard">
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Nova Caixinha
         </a>
       </div>
     </div>
 
     <div id="boxes" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3"></div>
 
-    <div id="emptyBoxes" class="d-none text-center py-5">
-      <a href="boxes.html" class="btn btn-primary btn-cta-gradient mt-2 w-sm-auto">
+    <div id="emptyBoxes" class="d-none mf-empty-state">
+      <i class="fa-solid fa-piggy-bank" aria-hidden="true"></i>
+      <h3 class="h6 mb-1">Nenhuma caixinha cadastrada</h3>
+      <p class="small text-muted mb-3">Organize reservas e metas financeiras com rendimento automático.</p>
+      <a href="boxes.html" class="btn btn-primary btn-sm btn-cta-gradient">
+        <i class="fa-solid fa-plus me-1"></i> Criar primeira caixinha
       </a>
     </div>
   </div>
 
   <div class="row mb-4" id="accountsSection">
     <div class="col-12 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
-      <h5 class="mb-0"><i class="fa-solid fa-file-invoice-dollar me-2"></i> Contas</h5>
+      <div class="min-w-0">
+        <h2 class="h5 mb-0"><i class="fa-solid fa-file-invoice-dollar me-2" aria-hidden="true"></i> Contas</h2>
+        <div id="accountsSectionSummary" class="mf-acc-section-summary d-none"></div>
+      </div>
 
-      <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
-        <a href="contas.html" class="btn btn-outline-primary btn-cta-gradient w-sm-auto" id="newAccountBtnDashboard">
-          <i class="fa-solid fa-plus me-1"></i> Nova Conta
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="contas.html" class="btn btn-sm btn-outline-secondary" id="viewAllAccountsBtnDashboard">
+          Ver todas <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i>
+        </a>
+        <a href="contas.html" class="btn btn-sm btn-outline-primary btn-cta-gradient" id="newAccountBtnDashboard">
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Nova Conta
         </a>
       </div>
     </div>
 
     <div id="accounts" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3"></div>
 
-    <div id="emptyAccounts" class="d-none text-center py-5">
-      <a href="contas.html" class="btn btn-primary btn-cta-gradient mt-2 w-sm-auto">
+    <div id="emptyAccounts" class="d-none mf-empty-state">
+      <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+      <h3 class="h6 mb-1">Nenhuma conta cadastrada</h3>
+      <p class="small text-muted mb-3">Acompanhe parcelas, despesas fixas e assinaturas sem perder vencimentos.</p>
+      <a href="contas.html" class="btn btn-primary btn-sm btn-cta-gradient">
+        <i class="fa-solid fa-plus me-1"></i> Cadastrar conta
       </a>
     </div>
   </div>
@@ -209,9 +257,9 @@
   <div id="latestTransactionsSection" class="mb-5 d-none">
     <div class="card p-4 shadow-sm latest-transactions-card">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h5 class="mb-0">
+        <h2 class="h5 mb-0">
           <i class="fa-solid fa-clock-rotate-left me-2"></i> Últimas transações
-        </h5>
+        </h2>
         <a href="history.html" class="btn btn-outline-primary btn-sm latest-transactions-history-btn">
           <i class="fa-solid fa-list-ul me-1"></i> Histórico completo
         </a>
@@ -220,12 +268,12 @@
     </div>
   </div>
 
-  <div class="row mt-4">
+  <div class="row mt-4 g-3">
     <div class="col-12 col-lg-6 mb-3">
       <div class="card p-4 p-md-3 shadow-sm h-100">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-          <h6 class="mb-0">Fluxo receitas/despesas</h6>
-          <select id="incomeExpenseFlowRange" class="form-select form-select-sm" style="max-width: 220px;">
+          <h3 class="h6 mb-0">Fluxo receitas/despesas</h3>
+          <select id="incomeExpenseFlowRange" class="form-select form-select-sm" style="max-width: 220px;" aria-label="Período do gráfico">
             <option value="last_6_months">Últimos 6 meses</option>
             <option value="last_3_months">Últimos 3 meses</option>
             <option value="current_month" selected>Mês atual</option>
@@ -246,15 +294,23 @@
 
     <div class="col-12 col-lg-6 mb-3">
       <div class="card p-4 p-md-3 shadow-sm h-100">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h6 class="mb-0">Despesas por Categoria</h6>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+          <h3 class="h6 mb-0">Despesas por Categoria</h3>
 
-          <select id="expenseCategoryChartType" class="form-select form-select-sm" style="max-width: 160px;">
-            <option value="bar">Barras</option>
-            <option value="line">Linhas</option>
-            <option value="doughnut">Rosca</option>
-            <option value="pie">Pizza</option>
-          </select>
+          <div id="expenseCategoryChartType" class="mf-chart-type-toggle" role="group" aria-label="Tipo de gráfico">
+            <button type="button" class="mf-chart-type-btn is-active" data-chart-type="bar" title="Barras horizontais" aria-label="Barras" aria-pressed="true">
+              <i class="fa-solid fa-chart-bar"></i>
+            </button>
+            <button type="button" class="mf-chart-type-btn" data-chart-type="doughnut" title="Rosca" aria-label="Rosca" aria-pressed="false">
+              <i class="fa-solid fa-circle-notch"></i>
+            </button>
+            <button type="button" class="mf-chart-type-btn" data-chart-type="pie" title="Pizza" aria-label="Pizza" aria-pressed="false">
+              <i class="fa-solid fa-chart-pie"></i>
+            </button>
+            <button type="button" class="mf-chart-type-btn" data-chart-type="line" title="Linhas" aria-label="Linhas" aria-pressed="false">
+              <i class="fa-solid fa-chart-line"></i>
+            </button>
+          </div>
         </div>
 
         <div
@@ -273,10 +329,23 @@
     <div class="col-12 col-lg-6 mb-3">
       <div class="card p-4 p-md-3 shadow-sm monthly-economy-card h-100">
         <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-          <h6 class="mb-0">
+          <h3 class="h6 mb-0">
             <i class="fa-solid fa-chart-line me-2"></i> Economia mensal
-          </h6>
-          <span id="monthlyEconomyRate" class="dashboard-box-chip monthly-economy-status is-neutral">0,00%</span>
+          </h3>
+          <div class="d-flex align-items-center gap-2">
+            <span id="monthlyEconomyRate" class="dashboard-box-chip monthly-economy-status is-neutral">0,00%</span>
+            <button
+              type="button"
+              class="mf-icon-tool-btn"
+              id="openEconomyGoalBtn"
+              data-bs-toggle="modal"
+              data-bs-target="#economyGoalModal"
+              title="Configurar meta de economia e limite de gastos"
+              aria-label="Configurar meta de economia e limite de gastos"
+            >
+              <i class="fa-solid fa-sliders"></i>
+            </button>
+          </div>
         </div>
 
         <div class="row g-3 align-items-center">
@@ -289,11 +358,23 @@
 
           <div class="col-12 col-sm-7">
             <div id="monthlyEconomyValue" class="dashboard-box-balance">R$ 0,00</div>
-            <div class="dashboard-box-subtitle mb-2">Economizado no mês</div>
+            <div class="dashboard-box-subtitle mb-2">
+              Economizado no mês · <span id="monthlyEconomyTargetLabel">Meta: 20%</span>
+            </div>
 
             <div class="dashboard-box-metric mb-2">
               <span class="label">Saídas no mês</span>
               <strong id="monthlyEconomyExpense">R$ 0,00</strong>
+            </div>
+
+            <div class="mf-spending-cap-wrap d-none mb-2" id="monthlySpendingCapWrap">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Limite mensal</span>
+                <strong id="monthlySpendingCapText" class="mf-mono">R$ 0,00 / R$ 0,00</strong>
+              </div>
+              <div class="progress" style="height: 6px;">
+                <div class="progress-bar" id="monthlySpendingCapBar" style="width: 0%"></div>
+              </div>
             </div>
 
             <div id="monthlyEconomyMessage" class="monthly-economy-message">
@@ -305,200 +386,547 @@
     </div>
 
     <div class="col-12 col-lg-6 mb-3">
-      <div class="card p-4 p-md-3 shadow-sm monthly-recurring-income-card h-100">
-        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-          <h6 class="mb-0">
-            <i class="fa-solid fa-layer-group me-2"></i> Perfil de gastos
-          </h6>
-          <span id="spendingProfileTop" class="dashboard-box-chip monthly-economy-status is-neutral">Sem dados</span>
+      <div class="card p-4 p-md-3 shadow-sm mf-sp-card h-100">
+        <div class="mf-sp-head">
+          <h3 class="h6 mb-0 mf-sp-title">
+            <i class="fa-solid fa-layer-group me-2" aria-hidden="true"></i>Perfil de gastos
+          </h3>
+          <span id="spendingProfileTop" class="mf-sp-lead-chip is-neutral">Sem dados</span>
         </div>
 
-        <div id="spendingProfileTotal" class="dashboard-box-balance">R$ 0,00</div>
-        <div class="dashboard-box-subtitle mb-2">Sa&iacute;das por grupo no m&ecirc;s</div>
-
-        <div class="dashboard-box-metric mb-2">
-          <span class="label">Lan&ccedil;amentos de sa&iacute;da</span>
-          <strong id="spendingProfileCount">0</strong>
-        </div>
-
-        <div class="dashboard-box-metrics spending-profile-breakdown mb-2">
-          <div class="dashboard-box-metric spending-profile-group-row">
-            <span class="label">Fixo</span>
-            <div class="spending-profile-group-value-wrap">
-              <strong id="spendingProfileFixed">R$ 0,00</strong>
-              <button
-                type="button"
-                class="spending-profile-group-open d-none"
-                id="spendingProfileFixedOpen"
-                data-spending-group-open="fixed"
-                aria-label="Ver lan&ccedil;amentos de gastos fixos"
-              >
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
-          </div>
-          <div class="dashboard-box-metric spending-profile-group-row">
-            <span class="label">Vari&aacute;vel</span>
-            <div class="spending-profile-group-value-wrap">
-              <strong id="spendingProfileVariable">R$ 0,00</strong>
-              <button
-                type="button"
-                class="spending-profile-group-open d-none"
-                id="spendingProfileVariableOpen"
-                data-spending-group-open="variable"
-                aria-label="Ver lan&ccedil;amentos de gastos vari&aacute;veis"
-              >
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
-          </div>
-          <div class="dashboard-box-metric spending-profile-group-row">
-            <span class="label">Previsto</span>
-            <div class="spending-profile-group-value-wrap">
-              <strong id="spendingProfilePlanned">R$ 0,00</strong>
-              <button
-                type="button"
-                class="spending-profile-group-open d-none"
-                id="spendingProfilePlannedOpen"
-                data-spending-group-open="planned"
-                aria-label="Ver lan&ccedil;amentos de gastos previstos"
-              >
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
-          </div>
-          <div class="dashboard-box-metric spending-profile-group-row">
-            <span class="label">Imprevisto</span>
-            <div class="spending-profile-group-value-wrap">
-              <strong id="spendingProfileUnexpected">R$ 0,00</strong>
-              <button
-                type="button"
-                class="spending-profile-group-open d-none"
-                id="spendingProfileUnexpectedOpen"
-                data-spending-group-open="unexpected"
-                aria-label="Ver lan&ccedil;amentos de gastos imprevistos"
-              >
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
+        <div class="mf-sp-hero">
+          <div id="spendingProfileTotal" class="mf-sp-total mf-mono mf-money-blur">R$ 0,00</div>
+          <div id="spendingProfileMeta" class="mf-sp-meta">
+            <span id="spendingProfileCount">0</span> saídas no mês
           </div>
         </div>
 
-        <div id="spendingProfileMessage" class="monthly-economy-message is-neutral">
-          Sem sa&iacute;das no per&iacute;odo selecionado.
+        <div id="spendingProfileBar" class="mf-sp-bar" role="group" aria-label="Proporção de saídas por grupo">
+          <button type="button" class="mf-sp-seg is-fixed d-none" data-spending-group-open="fixed" aria-label="Ver gastos fixos"></button>
+          <button type="button" class="mf-sp-seg is-variable d-none" data-spending-group-open="variable" aria-label="Ver gastos variáveis"></button>
+          <button type="button" class="mf-sp-seg is-planned d-none" data-spending-group-open="planned" aria-label="Ver gastos previstos"></button>
+          <button type="button" class="mf-sp-seg is-unexpected d-none" data-spending-group-open="unexpected" aria-label="Ver gastos imprevistos"></button>
+        </div>
+
+        <div class="mf-sp-grid">
+          <button type="button" class="mf-sp-group is-fixed is-empty" id="spendingProfileFixedOpen" data-spending-group-open="fixed" disabled>
+            <div class="mf-sp-group-top">
+              <span class="mf-sp-group-name"><span class="mf-sp-dot" aria-hidden="true"></span>Fixo</span>
+              <span id="spendingProfileFixedCount" class="mf-sp-group-count">0 lanç.</span>
+            </div>
+            <div class="mf-sp-group-bottom">
+              <strong id="spendingProfileFixed" class="mf-sp-group-val mf-mono mf-money-blur">R$ 0,00</strong>
+              <span class="mf-sp-group-right">
+                <span id="spendingProfileFixedPct" class="mf-sp-group-pct mf-mono">0,0%</span>
+                <i class="fa-solid fa-chevron-right mf-sp-chevron" aria-hidden="true"></i>
+              </span>
+            </div>
+          </button>
+
+          <button type="button" class="mf-sp-group is-variable is-empty" id="spendingProfileVariableOpen" data-spending-group-open="variable" disabled>
+            <div class="mf-sp-group-top">
+              <span class="mf-sp-group-name"><span class="mf-sp-dot" aria-hidden="true"></span>Variável</span>
+              <span id="spendingProfileVariableCount" class="mf-sp-group-count">0 lanç.</span>
+            </div>
+            <div class="mf-sp-group-bottom">
+              <strong id="spendingProfileVariable" class="mf-sp-group-val mf-mono mf-money-blur">R$ 0,00</strong>
+              <span class="mf-sp-group-right">
+                <span id="spendingProfileVariablePct" class="mf-sp-group-pct mf-mono">0,0%</span>
+                <i class="fa-solid fa-chevron-right mf-sp-chevron" aria-hidden="true"></i>
+              </span>
+            </div>
+          </button>
+
+          <button type="button" class="mf-sp-group is-planned is-empty" id="spendingProfilePlannedOpen" data-spending-group-open="planned" disabled>
+            <div class="mf-sp-group-top">
+              <span class="mf-sp-group-name"><span class="mf-sp-dot" aria-hidden="true"></span>Previsto</span>
+              <span id="spendingProfilePlannedCount" class="mf-sp-group-count">0 lanç.</span>
+            </div>
+            <div class="mf-sp-group-bottom">
+              <strong id="spendingProfilePlanned" class="mf-sp-group-val mf-mono mf-money-blur">R$ 0,00</strong>
+              <span class="mf-sp-group-right">
+                <span id="spendingProfilePlannedPct" class="mf-sp-group-pct mf-mono">0,0%</span>
+                <i class="fa-solid fa-chevron-right mf-sp-chevron" aria-hidden="true"></i>
+              </span>
+            </div>
+          </button>
+
+          <button type="button" class="mf-sp-group is-unexpected is-empty" id="spendingProfileUnexpectedOpen" data-spending-group-open="unexpected" disabled>
+            <div class="mf-sp-group-top">
+              <span class="mf-sp-group-name"><span class="mf-sp-dot" aria-hidden="true"></span>Imprevisto</span>
+              <span id="spendingProfileUnexpectedCount" class="mf-sp-group-count">0 lanç.</span>
+            </div>
+            <div class="mf-sp-group-bottom">
+              <strong id="spendingProfileUnexpected" class="mf-sp-group-val mf-mono mf-money-blur">R$ 0,00</strong>
+              <span class="mf-sp-group-right">
+                <span id="spendingProfileUnexpectedPct" class="mf-sp-group-pct mf-mono">0,0%</span>
+                <i class="fa-solid fa-chevron-right mf-sp-chevron" aria-hidden="true"></i>
+              </span>
+            </div>
+          </button>
+        </div>
+
+        <div id="spendingProfileMessage" class="mf-sp-insight is-neutral">
+          <span class="mf-sp-insight-dot" aria-hidden="true"></span>
+          <span class="mf-sp-insight-text">Sem saídas no período selecionado.</span>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="advancedContainer" class="mb-5">
-    <div class="card p-4 shadow-sm mb-5">
-      <h5 class="mb-4">
-        <i class="fa-solid fa-scale-balanced"></i> Comparação Avançada
-      </h5>
-
-      <div class="row g-3 mb-4">
-        <div class="col-12 col-md-3">
-          <label class="form-label">Comparação</label>
-          <select id="compareMode" class="form-select">
-            <option value="month" selected>Mês atual x mês passado</option>
-            <option value="year">Ano atual x ano passado</option>
-          </select>
+  <section id="advancedContainer" class="mb-5" aria-labelledby="advancedComparisonTitle">
+    <div class="card mf-adv-shell p-3 p-md-4 shadow-sm mb-5">
+      <div class="mf-adv-header">
+        <div class="mf-adv-title-wrap">
+          <h2 id="advancedComparisonTitle" class="h5 mb-0 mf-adv-title">
+            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+            <span>Comparação Avançada</span>
+          </h2>
+          <p class="mf-adv-subtitle mb-0" id="comparisonTableLabel">Compare períodos, ritmo de gastos e impacto por categoria</p>
         </div>
 
-        <div class="col-12 col-md-3" id="monthPickerBlock">
-          <label class="form-label">Mês</label>
-          <input type="month" id="monthRef" class="form-control">
-        </div>
+        <div class="mf-adv-toolbar" role="region" aria-label="Controles da comparação avançada">
+          <div class="mf-adv-period-nav" aria-label="Período de referência">
+            <button type="button" class="mf-adv-step-btn" id="advPrevPeriodBtn" aria-label="Período anterior" title="Período anterior">
+              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <span id="advPeriodLabel" class="mf-adv-period-label">-- ----</span>
+            <button type="button" class="mf-adv-step-btn" id="advNextPeriodBtn" aria-label="Próximo período" title="Próximo período">
+              <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
 
-        <div class="col-12 col-md-3 d-none" id="yearPickerBlock">
-          <label class="form-label">Ano</label>
-          <input type="number" id="yearRef" class="form-control" min="2000" max="2100" step="1">
-        </div>
+          <div class="mf-adv-seg" id="advMetricSeg" role="group" aria-label="Métrica da comparação">
+            <button type="button" class="mf-adv-seg-btn is-active" data-adv-metric="expense" aria-pressed="true">Saídas</button>
+            <button type="button" class="mf-adv-seg-btn" data-adv-metric="income" aria-pressed="false">Entradas</button>
+            <button type="button" class="mf-adv-seg-btn" data-adv-metric="balance" aria-pressed="false">Saldo</button>
+          </div>
 
-        <div class="col-12 col-md-3">
-          <label class="form-label">Métrica</label>
-          <select id="metricType" class="form-select">
-            <option value="expense">Saída</option>
-            <option value="income">Entrada</option>
-            <option value="balance">Saldo</option>
-          </select>
-        </div>
-        <div class="col-12 d-flex align-items-end">
-          <button type="button" class="btn btn-primary" id="compareBtn">Comparar</button>
+          <div class="mf-adv-base-wrap">
+            <select id="compareMode" class="form-select form-select-sm mf-adv-base-select" aria-label="Base de comparação">
+              <option value="month_prev" selected>vs Mês anterior</option>
+              <option value="month_yoy">vs Mesmo mês (ano ant.)</option>
+              <option value="month_avg3">vs Média 3 meses</option>
+              <option value="year_prev">vs Ano anterior</option>
+            </select>
+            <button type="button" class="mf-adv-refresh-btn" id="compareBtn" aria-label="Atualizar comparação" title="Atualizar comparação">
+              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div id="advancedResults" class="d-none mt-4">
-        <div id="advancedSummary" class="advanced-summary-grid mb-3"></div>
+      <div id="advancedResults" class="mf-adv-results mt-3">
+        <div id="advancedSummary" class="mf-ledger-strip mf-adv-strip mb-3" aria-live="polite"></div>
 
-        <div
-          class="card p-3 shadow-sm chart-expandable chart-canvas-card"
-          style="height: 320px;"
-          data-chart-title="Comparação avançada"
-        >
-          <canvas id="advancedComparisonChart"></canvas>
+        <div id="advancedHighlight" class="mf-adv-highlight mb-3 d-none" aria-live="polite"></div>
+
+        <div class="mf-adv-chart-panel mb-3">
+          <div class="mf-adv-chart-head">
+            <div class="mf-adv-tabs" id="advChartTabs" role="tablist" aria-label="Visualização do gráfico">
+              <button type="button" class="mf-adv-tab is-active" data-adv-chart-tab="category" role="tab" aria-selected="true">
+                <i class="fa-solid fa-chart-bar me-1" aria-hidden="true"></i>Por categoria
+              </button>
+              <button type="button" class="mf-adv-tab" data-adv-chart-tab="timeline" role="tab" aria-selected="false">
+                <i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>Ritmo no tempo
+              </button>
+            </div>
+
+            <div class="mf-adv-seg mf-adv-seg--sm d-none" id="advTimelineModeSeg" role="group" aria-label="Modo da linha do tempo">
+              <button type="button" class="mf-adv-seg-btn is-active" data-adv-timeline-mode="cumulative" aria-pressed="true">Acumulado</button>
+              <button type="button" class="mf-adv-seg-btn" data-adv-timeline-mode="daily" aria-pressed="false">Diário</button>
+            </div>
+          </div>
+
+          <div
+            id="advCategoryChartWrap"
+            class="mf-adv-canvas-box chart-expandable"
+            data-chart-title="Comparação por categoria"
+          >
+            <canvas id="advancedComparisonChart"></canvas>
+          </div>
+
+          <div
+            id="advTimelineChartWrap"
+            class="mf-adv-canvas-box mf-adv-canvas-box--timeline chart-expandable d-none"
+            data-chart-title="Ritmo no tempo"
+          >
+            <canvas id="timelineChart"></canvas>
+          </div>
         </div>
 
-        <div
-          class="card p-3 shadow-sm mt-3 chart-expandable chart-canvas-card"
-          style="height: 260px;"
-          data-chart-title="Linha do tempo"
-        >
-          <canvas id="timelineChart"></canvas>
-        </div>
+        <div class="mf-adv-breakdown">
+          <div class="mf-adv-breakdown-head">
+            <div class="mf-adv-filter-pills" id="advFilterPills" role="group" aria-label="Filtrar categorias">
+              <button type="button" class="mf-adv-pill is-active" data-adv-filter="all" aria-pressed="true">Todas</button>
+              <button type="button" class="mf-adv-pill" data-adv-filter="up" aria-pressed="false">Altas</button>
+              <button type="button" class="mf-adv-pill" data-adv-filter="down" aria-pressed="false">Quedas</button>
+              <button type="button" class="mf-adv-pill" data-adv-filter="new" aria-pressed="false">Novas</button>
+            </div>
 
-        <div id="comparisonBadge" class="mt-3 text-center fw-bold"></div>
-        <div id="alerts" class="mt-4"></div>
+            <div class="mf-adv-sort-wrap">
+              <label for="advSortSelect" class="visually-hidden">Ordenar categorias</label>
+              <select id="advSortSelect" class="form-select form-select-sm mf-adv-sort-select" aria-label="Ordenar categorias">
+                <option value="impact" selected>Maior impacto (R$)</option>
+                <option value="percent">Maior variação (%)</option>
+                <option value="current">Maior valor atual</option>
+              </select>
+            </div>
+          </div>
 
-        <div class="row mt-4 g-3">
-          <div class="col-12 col-md-6">
-            <h6><i class="fa-solid fa-arrow-trend-up me-1"></i>Categorias que mais cresceram</h6>
-            <ul id="topUp" class="list-group advanced-ranking-list"></ul>
-          </div>
-          <div class="col-12 col-md-6">
-            <h6><i class="fa-solid fa-arrow-trend-down me-1"></i>Categorias que mais caíram</h6>
-            <ul id="topDown" class="list-group advanced-ranking-list"></ul>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
-            <h6 class="mb-0">Comparação Detalhada</h6>
-            <span id="comparisonTableLabel" class="advanced-table-label">Período atual x período passado</span>
-          </div>
-          <ul id="comparisonTable" class="list-group advanced-ranking-list mb-0"></ul>
+          <ul id="comparisonTable" class="mf-adv-list mb-0" aria-label="Detalhamento por categoria"></ul>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
+      </div><!-- /.mf-page-flip-front -->
+
+      <!-- Verso da página (180° flip): Painel gráfico animado de indicadores -->
+      <div class="mf-page-flip-face mf-page-flip-back" id="mfDashboardBack" aria-hidden="true">
+        <section class="mf-overview-panel" aria-labelledby="mfOverviewTitle">
+          <div class="mf-overview-head">
+            <div class="mf-overview-head-left">
+              <span class="mf-overview-badge-icon" aria-hidden="true">
+                <i class="fa-solid fa-chart-line"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <h2 id="mfOverviewTitle" class="h5 mb-0 mf-overview-title">Indicadores financeiros</h2>
+                  <span id="mfOverviewPeriodChip" class="mf-overview-period-chip">-- ----</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mf-overview-head-right">
+              <div class="mf-overview-mode-switch" role="tablist" aria-label="Modo de visualização">
+                <button type="button" class="mf-overview-mode-btn is-active" data-ov-mode="evolution" aria-selected="true">
+                  Evolução 6M
+                </button>
+                <button type="button" class="mf-overview-mode-btn" data-ov-mode="daily" aria-selected="false">
+                  Dia a dia
+                </button>
+                <button type="button" class="mf-overview-mode-btn" data-ov-mode="composition" aria-selected="false">
+                  Composição
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary mf-overview-close-btn"
+                id="closeOverviewStageBtn"
+                aria-label="Voltar para o resumo do dashboard"
+              >
+                <i class="fa-solid fa-rotate-left me-1"></i><span>Voltar ao painel</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mf-overview-kpis">
+            <div class="mf-overview-kpi mf-overview-kpi--primary">
+              <span class="mf-overview-kpi-label">Saldo acumulado</span>
+              <strong id="ovKpiBalance" class="mf-overview-kpi-val mf-mono mf-money-blur">R$ 0,00</strong>
+            </div>
+            <div class="mf-overview-kpi">
+              <span class="mf-overview-kpi-label">Entradas</span>
+              <strong id="ovKpiIncome" class="mf-overview-kpi-val mf-mono value-positive mf-money-blur">R$ 0,00</strong>
+            </div>
+            <div class="mf-overview-kpi">
+              <span class="mf-overview-kpi-label">Saídas</span>
+              <strong id="ovKpiExpense" class="mf-overview-kpi-val mf-mono value-negative mf-money-blur">R$ 0,00</strong>
+            </div>
+            <div class="mf-overview-kpi">
+              <div class="d-flex align-items-center justify-content-between gap-1">
+                <span class="mf-overview-kpi-label">Resultado</span>
+                <span id="ovKpiRate" class="mf-overview-rate-chip">0%</span>
+              </div>
+              <strong id="ovKpiNet" class="mf-overview-kpi-val mf-mono mf-money-blur">R$ 0,00</strong>
+            </div>
+            <div class="mf-overview-kpi">
+              <span class="mf-overview-kpi-label">Caixinhas</span>
+              <strong id="ovKpiBoxes" class="mf-overview-kpi-val mf-mono mf-money-blur">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="mf-overview-toolbar">
+            <div id="mfOverviewSeriesToggles" class="mf-overview-series-toggles" role="group" aria-label="Séries visíveis">
+              <button type="button" class="mf-overview-series-chip is-active" data-ov-series="balance" aria-pressed="true">
+                <span class="mf-overview-dot" style="background: #3b82f6;"></span>Saldo
+              </button>
+              <button type="button" class="mf-overview-series-chip is-active" data-ov-series="income" aria-pressed="true">
+                <span class="mf-overview-dot" style="background: #22c55e;"></span>Entradas
+              </button>
+              <button type="button" class="mf-overview-series-chip is-active" data-ov-series="expense" aria-pressed="true">
+                <span class="mf-overview-dot" style="background: #ef4444;"></span>Saídas
+              </button>
+              <button type="button" class="mf-overview-series-chip is-active" data-ov-series="net" aria-pressed="true">
+                <span class="mf-overview-dot" style="background: #f59e0b;"></span>Resultado
+              </button>
+            </div>
+            <span id="mfOverviewHint" class="mf-overview-hint">Clique nos rótulos para filtrar as séries</span>
+          </div>
+
+          <div class="mf-overview-canvas-box">
+            <canvas id="mfOverviewChartCanvas"></canvas>
+            <div id="mfOverviewEmpty" class="chart-placeholder d-none">Sem movimentação no período selecionado.</div>
+          </div>
+        </section>
+      </div><!-- /.mf-page-flip-back -->
+    </div><!-- /.mf-page-flip-card -->
+  </div><!-- /.mf-page-flip-scene -->
 </div>
 
-<div class="modal fade" id="spendingProfileGroupModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="spendingProfileGroupModal" tabindex="-1" aria-labelledby="spendingProfileGroupName" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">
-          <i class="fa-solid fa-layer-group me-2"></i>
-          Hist&oacute;rico do grupo
-        </h5>
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span id="spendingProfileModalDot" class="mf-sp-modal-dot is-fixed" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <h2 id="spendingProfileGroupName" class="h5 modal-title mb-0 text-truncate">Grupo</h2>
+            <div id="spendingProfileGroupPeriod" class="small text-muted">Período selecionado</div>
+          </div>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
       <div class="modal-body">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <div>
-            <div id="spendingProfileGroupPeriod" class="small text-muted">Per&iacute;odo selecionado</div>
-            <div id="spendingProfileGroupName" class="fw-semibold">Grupo</div>
+        <div id="spendingProfileModalSummary" class="mf-sp-modal-strip mb-3">
+          <div class="mf-sp-modal-kpi">
+            <span>Total do grupo</span>
+            <strong id="spendingProfileModalTotal" class="mf-mono mf-money-blur">R$ 0,00</strong>
           </div>
-          <span id="spendingProfileGroupCount" class="dashboard-box-chip is-neutral">0 lan&ccedil;amentos</span>
+          <div class="mf-sp-modal-kpi">
+            <span>Participação</span>
+            <strong id="spendingProfileModalShare" class="mf-mono">0,0%</strong>
+          </div>
+          <div class="mf-sp-modal-kpi">
+            <span>Lançamentos</span>
+            <strong id="spendingProfileGroupCount" class="mf-mono">0</strong>
+          </div>
         </div>
 
         <div id="spendingProfileGroupEmpty" class="chart-placeholder d-none">
-          Sem lan&ccedil;amentos para este grupo no per&iacute;odo.
+          Sem lançamentos para este grupo no período.
         </div>
 
-        <ul id="spendingProfileGroupList" class="list-group latest-transactions-list mb-0"></ul>
+        <ul id="spendingProfileGroupList" class="mf-sp-history-list mb-0"></ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Drill-down de categoria na Comparação Avançada -->
+<div class="modal fade mf-adv-drilldown-modal" id="advancedCategoryDrilldownModal" tabindex="-1" aria-labelledby="advDrilldownTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span id="advDrilldownCatBadge" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <h2 id="advDrilldownTitle" class="h5 modal-title mb-0 text-truncate">Categoria</h2>
+            <div id="advDrilldownSub" class="small text-muted">Comparação detalhada de lançamentos</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <div id="advDrilldownSummary" class="mf-adv-drill-strip mb-3"></div>
+
+        <div class="mf-adv-drill-grid">
+          <div class="mf-adv-drill-col">
+            <div class="mf-adv-drill-col-head">
+              <strong id="advDrilldownCurrLabel">Período A</strong>
+              <span id="advDrilldownCurrTotal" class="mf-mono mf-money-blur">R$ 0,00</span>
+            </div>
+            <ul id="advDrilldownCurrList" class="mf-adv-drill-list mb-0"></ul>
+          </div>
+
+          <div class="mf-adv-drill-col">
+            <div class="mf-adv-drill-col-head">
+              <strong id="advDrilldownPrevLabel">Período B</strong>
+              <span id="advDrilldownPrevTotal" class="mf-mono mf-money-blur">R$ 0,00</span>
+            </div>
+            <ul id="advDrilldownPrevList" class="mf-adv-drill-list mb-0"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Configurar Meta de Economia & Limite Mensal -->
+<div class="modal fade" id="economyGoalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="h5 modal-title">
+          <i class="fa-solid fa-sliders text-primary me-2"></i>Meta de economia e gastos
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" for="economyGoalPercentInput">Meta de economia mensal (%)</label>
+          <input id="economyGoalPercentInput" type="number" class="form-control" min="0" max="100" step="1" placeholder="Ex.: 20" />
+          <div class="form-text">Percentual mínimo da receita mensal que você deseja poupar.</div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label" for="monthlySpendingLimitInput">Limite mensal de gastos (R$, opcional)</label>
+          <input id="monthlySpendingLimitInput" type="text" inputmode="decimal" autocomplete="off" class="form-control" data-money-mask="brl" placeholder="0,00 (0 = sem limite)" />
+          <div class="form-text">Defina um teto total para as saídas do mês. Deixe 0 para desativar.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-success" id="saveEconomyGoalBtn">
+          <i class="fa-solid fa-check me-2"></i>Salvar metas
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Ajustar Saldo Acumulado, Bens e Dinheiro em Papel -->
+<div class="modal fade" id="balanceConfigModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header align-items-start gap-2">
+        <div class="min-w-0 flex-grow-1">
+          <h2 class="h5 modal-title mb-0 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-primary flex-shrink-0"></i>
+            <span>Composição do saldo acumulado</span>
+          </h2>
+          <small class="text-muted d-block mt-1">Escolha o que entra na conta e adicione dinheiro em espécie ou bens</small>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0 mt-1" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mf-balance-preview-banner mb-3">
+          <div>
+            <span class="small text-muted d-block">Prévia do saldo acumulado</span>
+            <strong id="balanceModalPreviewValue" class="fs-4 mf-mono mf-money-blur">R$ 0,00</strong>
+          </div>
+          <span class="badge text-bg-secondary" id="balanceModalActiveSourcesBadge">0 fontes ativas</span>
+        </div>
+
+        <h3 class="h6 small text-uppercase text-muted fw-bold mb-2">O que entra no saldo acumulado</h3>
+        <div class="mf-balance-toggles-card mb-3">
+          <label class="mf-balance-toggle-row" for="cfgIncludeWallet">
+            <div class="mf-balance-toggle-copy">
+              <div class="fw-semibold">Lançamentos da carteira</div>
+              <small class="text-muted">Entradas menos saídas registradas</small>
+            </div>
+            <div class="mf-balance-toggle-ctrl">
+              <span class="mf-mono small mf-money-blur text-nowrap" id="cfgWalletAmt">R$ 0,00</span>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input js-bal-toggle" type="checkbox" id="cfgIncludeWallet" />
+              </div>
+            </div>
+          </label>
+
+          <label class="mf-balance-toggle-row" for="cfgIncludeCash">
+            <div class="mf-balance-toggle-copy">
+              <div class="fw-semibold">Dinheiro em espécie / papel</div>
+              <small class="text-muted">Notas em carteira, cofre ou reserva física</small>
+            </div>
+            <div class="mf-balance-toggle-ctrl">
+              <span class="mf-mono small mf-money-blur text-nowrap" id="cfgCashAmt">R$ 0,00</span>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input js-bal-toggle" type="checkbox" id="cfgIncludeCash" />
+              </div>
+            </div>
+          </label>
+
+          <label class="mf-balance-toggle-row" for="cfgIncludeAssets">
+            <div class="mf-balance-toggle-copy">
+              <div class="fw-semibold">Bens e patrimônio</div>
+              <small class="text-muted">Veículos, equipamentos, eletrônicos ou imóveis</small>
+            </div>
+            <div class="mf-balance-toggle-ctrl">
+              <span class="mf-mono small mf-money-blur text-nowrap" id="cfgAssetsAmt">R$ 0,00</span>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input js-bal-toggle" type="checkbox" id="cfgIncludeAssets" />
+              </div>
+            </div>
+          </label>
+
+          <label class="mf-balance-toggle-row" for="cfgIncludeBoxes">
+            <div class="mf-balance-toggle-copy">
+              <div class="fw-semibold">Caixinhas e reservas</div>
+              <small class="text-muted">Saldo atual das suas caixinhas</small>
+            </div>
+            <div class="mf-balance-toggle-ctrl">
+              <span class="mf-mono small mf-money-blur text-nowrap" id="cfgBoxesAmt">R$ 0,00</span>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input js-bal-toggle" type="checkbox" id="cfgIncludeBoxes" />
+              </div>
+            </div>
+          </label>
+
+          <label class="mf-balance-toggle-row" for="cfgIncludeOpenFinance">
+            <div class="mf-balance-toggle-copy">
+              <div class="fw-semibold">Contas bancárias (Open Finance)</div>
+              <small class="text-muted">Escolha abaixo quais bancos contam no saldo, entradas e saídas</small>
+            </div>
+            <div class="mf-balance-toggle-ctrl">
+              <span class="mf-mono small mf-money-blur text-nowrap" id="cfgOpenFinanceAmt">R$ 0,00</span>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input js-bal-toggle" type="checkbox" id="cfgIncludeOpenFinance" />
+              </div>
+            </div>
+          </label>
+          <div id="cfgBankAccountsChecklist" class="mf-cfg-bank-list d-none"></div>
+        </div>
+
+        <div class="row g-2 align-items-end mb-4">
+          <div class="col-12 col-md-7">
+            <label class="form-label" for="cfgInitialAdjustment">Ajuste manual direto no saldo (R$)</label>
+            <input id="cfgInitialAdjustment" type="number" step="0.01" class="form-control" placeholder="0.00 (aceita negativo)" />
+          </div>
+          <div class="col-12 col-md-5 d-grid">
+            <button type="button" class="btn btn-primary text-nowrap" id="saveBalanceConfigBtn">
+              <i class="fa-solid fa-check me-1"></i>Salvar composição
+            </button>
+          </div>
+        </div>
+
+        <hr class="my-3" />
+
+        <h3 class="h6 small text-uppercase text-muted fw-bold mb-2">Adicionar dinheiro em papel, bem ou ajuste</h3>
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-12 col-md-7">
+            <label class="form-label small" for="newPatrimonyName">Descrição</label>
+            <input id="newPatrimonyName" type="text" class="form-control form-control-sm" placeholder="Ex.: Cofre, Notebook..." maxlength="80" />
+          </div>
+          <div class="col-12 col-md-5">
+            <label class="form-label small" for="newPatrimonyKind">Tipo</label>
+            <select id="newPatrimonyKind" class="form-select form-select-sm">
+              <option value="cash">Dinheiro em papel</option>
+              <option value="asset">Bem / Patrimônio</option>
+              <option value="adjustment">Ajuste</option>
+            </select>
+          </div>
+          <div class="col-12 col-sm-7">
+            <label class="form-label small" for="newPatrimonyAmount">Valor (R$)</label>
+            <input id="newPatrimonyAmount" type="text" inputmode="decimal" class="form-control form-control-sm" data-money-mask="brl" placeholder="0,00" />
+          </div>
+          <div class="col-12 col-sm-5 d-grid">
+            <button type="button" class="btn btn-sm btn-success text-nowrap" id="addPatrimonyItemBtn">
+              <i class="fa-solid fa-plus me-1"></i>Adicionar
+            </button>
+          </div>
+        </div>
+
+        <div id="patrimonyItemsList" class="d-flex flex-column gap-2"></div>
+        <div id="patrimonyItemsEmpty" class="small text-muted text-center py-2 d-none">
+          Nenhum dinheiro em espécie ou bem cadastrado ainda.
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
@@ -508,20 +936,21 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-<script src="/config.js"></script>
-  <script src="js/api.js"></script>
-<script src="js/pwa.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/idleLogout.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/config.js?v=40"></script>
+<script src="js/api.js?v=44"></script>
+<script src="js/pwa.js?v=42"></script>
+<script src="js/utils.js?v=43"></script>
+<script src="js/bankIcons.js?v=44"></script>
+<script src="js/idleLogout.js?v=42"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
-<script src="js/charts.js"></script>
-<script src="js/loadNavbar.js"></script>
-<script src="js/profileMenu.js"></script>
-<script src="js/dashboard.js"></script>
-<script src="js/periodFilter.js"></script>
-<script src="js/advancedComparison.js"></script>
+<script src="js/categoryIcons.js?v=42"></script>
+<script src="js/charts.js?v=42"></script>
+<script src="js/loadNavbar.js?v=42"></script>
+<script src="js/profileMenu.js?v=46"></script>
+<script src="js/dashboard.js?v=57"></script>
+<script src="js/periodFilter.js?v=42"></script>
+<script src="js/advancedComparison.js?v=53"></script>
 
 </body>
 </html>

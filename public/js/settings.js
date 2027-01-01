@@ -45,12 +45,12 @@ function persistUser(user) {
 }
 
 function getSettingsApiOrigin() {
-  const raw = (window.__API_URL__ || "http://localhost:3000").trim();
+  const raw = (window.__API_URL__ || "/api").trim();
 
   try {
-    return new URL(raw).origin;
+    return new URL(raw, window.location.origin).origin;
   } catch {
-    return raw.replace(/\/+$/g, "");
+    return window.location.origin;
   }
 }
 
@@ -88,7 +88,7 @@ function shortId(value) {
   return `${text.slice(0, 6)}...${text.slice(-4)}`;
 }
 
-function setTextById(id, value) {
+function setSettingsTextById(id, value) {
   const el = document.getElementById(id);
   if (!el) return;
 
@@ -100,6 +100,136 @@ function setTextById(id, value) {
   } else {
     el.removeAttribute("title");
   }
+}
+
+function bindCopyButtons() {
+  const wireCopy = (btnId, getRawValue, label) => {
+    const btn = document.getElementById(btnId);
+    if (!btn || btn.dataset.bound === "1") return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", async () => {
+      const value = String(getRawValue() || "").trim();
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        if (typeof showAlert === "function") {
+          showAlert(`${label} copiado`, "success", "check-circle");
+        }
+      } catch {
+        // ignore clipboard error
+      }
+    });
+  };
+
+  wireCopy("copyUserIdBtn", () => settingsCurrentUser?.id || settingsCurrentUser?._id, "ID da conta");
+  wireCopy("copyFamilyIdBtn", () => settingsCurrentUser?.familyId, "ID da família");
+}
+
+function bindSettingsSideNav() {
+  const nav = document.getElementById("settingsSideNav");
+  const links = Array.from(document.querySelectorAll("#settingsSideNav [data-settings-nav]"));
+  if (!links.length) return;
+
+  let currentActiveId = "";
+  const setActive = (id) => {
+    if (!id || id === currentActiveId) return;
+    currentActiveId = id;
+    let activeLink = null;
+    links.forEach((a) => {
+      const match = a.dataset.settingsNav === id;
+      a.classList.toggle("is-active", match);
+      if (match) activeLink = a;
+    });
+
+    if (activeLink && nav && window.matchMedia("(max-width: 991.98px)").matches) {
+      const targetLeft = Math.max(
+        0,
+        activeLink.offsetLeft - Math.max(0, (nav.clientWidth - activeLink.offsetWidth) / 2)
+      );
+      nav.scrollTo({
+        left: targetLeft,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  links.forEach((link) => {
+    link.addEventListener("click", () => {
+      setActive(link.dataset.settingsNav);
+    });
+  });
+
+  const sections = links
+    .map((l) => document.getElementById(l.dataset.settingsNav))
+    .filter(Boolean);
+
+  if (!sections.length) return;
+
+  const syncActiveByScroll = () => {
+    if (window.scrollY < 40) {
+      setActive(sections[0].id);
+      return;
+    }
+
+    const viewportBottom = window.innerHeight + window.scrollY;
+    const docHeight = document.documentElement.scrollHeight;
+    if (viewportBottom >= docHeight - 100) {
+      setActive(sections[sections.length - 1].id);
+      return;
+    }
+
+    const offsetThreshold = Math.min(260, Math.round(window.innerHeight * 0.36));
+    let currentId = sections[0].id;
+    for (const sec of sections) {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= offsetThreshold) {
+        currentId = sec.id;
+      }
+    }
+    setActive(currentId);
+  };
+
+  let scrollRaf = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = 0;
+        syncActiveByScroll();
+      });
+    },
+    { passive: true }
+  );
+
+  syncActiveByScroll();
+}
+
+function bindSettingsPrivacySwitch() {
+  const sw = document.getElementById("settingsPrivacySwitch");
+  if (!sw) return;
+
+  const syncFromDom = () => {
+    sw.checked = document.documentElement.classList.contains("mf-privacy-active") ||
+      document.body.classList.contains("mf-privacy-active") ||
+      localStorage.getItem("mf_privacy_mode") === "1";
+  };
+
+  syncFromDom();
+  document.addEventListener("navbarLoaded", syncFromDom);
+
+  sw.addEventListener("change", () => {
+    const navBtn = document.getElementById("privacyToggleBtn") || document.getElementById("mobilePrivacyToggleBtn");
+    if (navBtn) {
+      navBtn.click();
+      setTimeout(syncFromDom, 20);
+      return;
+    }
+    const next = Boolean(sw.checked);
+    localStorage.setItem("mf_privacy_mode", next ? "1" : "0");
+    document.documentElement.classList.toggle("mf-privacy-active", next);
+    document.body.classList.toggle("mf-privacy-active", next);
+  });
 }
 
 function validatePasswordPolicy(password) {
@@ -165,13 +295,12 @@ function renderSettingsProfile(apiUser = null) {
   const email = String(user?.email || "Sem e-mail informado").trim();
   const avatarUrl = resolveSettingsAvatarUrl(prefs.avatarUrl || user?.avatarUrl) || prefs.avatarDataUrl || null;
 
-  setTextById("settingsProfileName", name);
-  setTextById("settingsProfileEmail", email);
+  setSettingsTextById("settingsProfileName", name);
+  setSettingsTextById("settingsProfileEmail", email);
 
-  setTextById("settingsInfoUserId", shortId(user?.id || user?._id));
-  setTextById("settingsInfoEmail", email);
-  setTextById("settingsInfoFamilyId", shortId(user?.familyId));
-  setTextById("settingsInfoCreatedAt", formatDatePtBr(user?.createdAt));
+  setSettingsTextById("settingsInfoEmail", email);
+  setSettingsTextById("settingsInfoFamilyId", user?.familyId ? "Ativo" : "Nenhum");
+  setSettingsTextById("settingsInfoCreatedAt", formatDatePtBr(user?.createdAt));
   renderEmailVerificationStatus(user);
 
   const forgotPasswordBtn = document.getElementById("forgotPasswordSettingsBtn");
@@ -326,10 +455,14 @@ function bindPasswordModal() {
     setLoading(saveBtn, true);
 
     try {
-      await apiFetch("/users/me/password", "PATCH", {
+      const result = await apiFetch("/users/me/password", "PATCH", {
         currentPassword,
         newPassword,
       });
+
+      if (result?.token && typeof window.setAuthToken === "function") {
+        window.setAuthToken(result.token);
+      }
 
       const modal = typeof bootstrap !== "undefined" ? bootstrap.Modal.getInstance(modalEl) : null;
       if (modal) modal.hide();
@@ -348,17 +481,94 @@ function bindDeleteAccountModal() {
   const passwordInput = document.getElementById("deleteAccountPasswordInput");
   const confirmInput = document.getElementById("deleteAccountConfirmInput");
   const confirmBtn = document.getElementById("confirmDeleteAccountBtn");
+  const noticeEl = document.getElementById("deleteAccountFamilyNotice");
+  const successorGroupEl = document.getElementById("deleteSuccessorGroup");
+  const successorSelectEl = document.getElementById("deleteNewOwnerSelect");
 
   if (!modalEl || !passwordInput || !confirmInput || !confirmBtn) return;
 
-  modalEl.addEventListener("show.bs.modal", () => {
+  let requiresSuccessorChoice = false;
+
+  const updateConfirmButtonState = () => {
+    if (!requiresSuccessorChoice || !successorSelectEl) {
+      confirmBtn.disabled = false;
+      return;
+    }
+    confirmBtn.disabled = !String(successorSelectEl.value || "").trim();
+  };
+
+  successorSelectEl?.addEventListener("change", updateConfirmButtonState);
+
+  modalEl.addEventListener("show.bs.modal", async () => {
     passwordInput.value = "";
     confirmInput.value = "";
+    requiresSuccessorChoice = false;
+    confirmBtn.disabled = false;
+    if (noticeEl) {
+      noticeEl.classList.add("d-none");
+      noticeEl.className = "alert alert-warning py-2 px-3 small mb-3 d-none";
+      noticeEl.innerHTML = "";
+    }
+    if (successorGroupEl) successorGroupEl.classList.add("d-none");
+    if (successorSelectEl) {
+      successorSelectEl.innerHTML = '<option value="">Selecione um membro...</option>';
+    }
+
+    const me = settingsCurrentUser || getStoredUserSafe();
+    const myId = String(me?.id || me?._id || "");
+    if (!me?.familyId) return;
+
+    try {
+      const familyData = await apiFetch("/family");
+      const members = Array.isArray(familyData?.members) ? familyData.members : [];
+      const meInFamily = members.find((m) => String(m.id || m._id) === myId);
+      const isOwner = Boolean(meInFamily?.isOwner || meInFamily?.familyRole === "owner" || me?.familyRole === "owner");
+      if (!isOwner) return;
+
+      const others = members.filter((m) => String(m.id || m._id) !== myId);
+      if (others.length === 1 && noticeEl) {
+        const target = others[0];
+        const targetName = escapeHtml(target.name || target.email || "Membro");
+        noticeEl.className = "alert alert-info py-2 px-3 small mb-3";
+        noticeEl.innerHTML = `<strong>Sucessão automática:</strong> como há apenas 1 outro membro na família (<strong>${targetName}</strong>), a administração e todos os dados vinculados serão transferidos automaticamente para ele(a) com aviso por notificação e e-mail.`;
+        noticeEl.classList.remove("d-none");
+      } else if (others.length >= 2) {
+        requiresSuccessorChoice = true;
+        if (noticeEl) {
+          noticeEl.className = "alert alert-warning py-2 px-3 small mb-3";
+          noticeEl.textContent =
+            "Você administra uma família com vários membros. Para excluir sua conta, escolha quem assumirá como novo administrador (os demais membros serão avisados).";
+          noticeEl.classList.remove("d-none");
+        }
+        if (successorGroupEl && successorSelectEl) {
+          others.forEach((m) => {
+            const opt = document.createElement("option");
+            opt.value = String(m.id || m._id);
+            opt.textContent = `${m.name || "Membro"} (${m.email || ""})`;
+            successorSelectEl.appendChild(opt);
+          });
+          successorGroupEl.classList.remove("d-none");
+        }
+        updateConfirmButtonState();
+      }
+    } catch {
+      // Backend também valida caso a consulta falhe
+    }
   });
 
   confirmBtn.addEventListener("click", async () => {
     const password = String(passwordInput.value || "");
     const confirmation = String(confirmInput.value || "").trim().toUpperCase();
+    const newOwnerId = String(successorSelectEl?.value || "").trim();
+
+    if (requiresSuccessorChoice && !newOwnerId) {
+      showAlert(
+        "Escolha um membro para ser o novo administrador antes de excluir sua conta.",
+        "warning",
+        "triangle-exclamation"
+      );
+      return;
+    }
 
     if (!password) {
       showAlert("Informe sua senha para excluir a conta", "warning", "triangle-exclamation");
@@ -373,18 +583,22 @@ function bindDeleteAccountModal() {
     setLoading(confirmBtn, true);
 
     try {
-      await apiFetch("/users/me", "DELETE", { password });
+      const payload = { password };
+      if (newOwnerId) payload.newOwnerId = newOwnerId;
+
+      await apiFetch("/users/me", "DELETE", payload);
 
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       localStorage.removeItem("last_activity_at");
       localStorage.setItem("logout_at", Date.now().toString());
 
-      window.location.href = "index.html?reason=account-deleted";
+      window.location.href = "login.html?reason=account-deleted";
     } catch {
       // apiFetch already handles errors
     } finally {
       setLoading(confirmBtn, false);
+      updateConfirmButtonState();
     }
   });
 }
@@ -392,15 +606,38 @@ function bindDeleteAccountModal() {
 document.addEventListener("DOMContentLoaded", async () => {
   if (typeof checkAuth === "function") checkAuth();
 
-  const user = await loadUserMe();
-  renderSettingsProfile(user);
+  const skel = window.MFSkeleton;
+  const infoIds = [
+    "settingsProfileName",
+    "settingsProfileEmail",
+    "settingsInfoUserId",
+    "settingsInfoEmail",
+    "settingsInfoFamilyId",
+    "settingsInfoCreatedAt",
+  ];
+  if (skel) skel.setTextLoading(infoIds, true);
+
+  try {
+    const user = await loadUserMe();
+    renderSettingsProfile(user);
+  } finally {
+    if (skel) skel.setTextLoading(infoIds, false);
+  }
 
   bindResendVerificationButton();
   bindPasswordModal();
   bindDeleteAccountModal();
+  bindCopyButtons();
+  bindSettingsSideNav();
+  bindSettingsPrivacySwitch();
 });
 
-document.addEventListener("profileUpdated", async () => {
+document.addEventListener("profileUpdated", async (event) => {
+  const source = event?.detail?.source;
+  if (source === "color" || source === "init") {
+    renderSettingsProfile(settingsCurrentUser);
+    return;
+  }
   const user = await loadUserMe();
   renderSettingsProfile(user);
 });

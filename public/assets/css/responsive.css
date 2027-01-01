@@ -1,0 +1,339 @@
+/* =========================================================
+   Camada de responsividade (carregada por último em todas as páginas do app)
+   - Impede que textos e valores saiam de cards em telas estreitas
+   - Padroniza tamanhos de botões e áreas de toque no celular
+   ========================================================= */
+
+/* Conteúdo flexível nunca deve forçar largura maior que o card */
+.card,
+.card-body,
+.list-group,
+.list-group-item,
+.modal-content,
+.table-responsive {
+  min-width: 0;
+}
+
+.card,
+.list-group-item,
+.modal-content {
+  overflow-wrap: break-word;
+}
+
+/* Últimas transações: a grade não podia encolher abaixo do conteúdo */
+.latest-transactions-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.latest-transaction-item {
+  min-width: 0;
+  gap: 10px;
+}
+
+.latest-transaction-value {
+  flex-shrink: 0;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 575.98px) {
+  /* Botões com altura e texto consistentes */
+  .btn:not(.btn-close):not(.btn-link):not(.dropdown-item) {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+
+  .btn.btn-sm:not(.btn-link) {
+    min-height: 36px;
+    font-size: 0.8125rem;
+    padding: 0.35rem 0.75rem;
+  }
+
+  .btn > .me-1,
+  .btn > .me-2,
+  .btn > i.me-1,
+  .btn > i.me-2 {
+    margin-right: 0 !important;
+  }
+
+  .btn-link.btn-sm {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Botões só com ícone: área de toque mínima */
+  .mf-chart-type-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .mf-balance-adjust-btn {
+    min-height: 32px;
+    padding: 0.3rem 0.65rem;
+  }
+
+  /* Ícones de ação e navegação com o mesmo tamanho de toque */
+  .period-nav,
+  .dashboard-mobile-carousel-nav,
+  .chart-expand-btn,
+  .mf-icon-tool-btn,
+  .spending-profile-group-open {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px;
+    flex-shrink: 0;
+  }
+
+  .mf-overview-mode-btn,
+  .mf-overview-series-chip,
+  .mf-due-manage {
+    min-height: 34px;
+  }
+
+  /* Período: nome do mês não quebra em duas linhas */
+  .period-center {
+    white-space: nowrap;
+    min-width: 0;
+    font-size: 0.95rem;
+  }
+
+  .mf-ledger-period {
+    display: grid !important;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .mf-ledger-period .period-center {
+    justify-content: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Cards com menos espaço interno no celular (mais área útil) */
+  .card.p-4 {
+    padding: 1rem !important;
+  }
+
+  /* Últimas transações: categoria e data podem quebrar linha */
+  .latest-transaction-meta {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .latest-transaction-meta span {
+    white-space: normal;
+  }
+
+  .latest-transaction-item {
+    padding: 10px 12px;
+  }
+
+  /* Pontos do carrossel: visual pequeno, área de toque maior */
+  .dashboard-mobile-carousel-dot {
+    box-sizing: content-box;
+    padding: 8px;
+    background-clip: content-box !important;
+  }
+
+  .dashboard-mobile-carousel-dots {
+    gap: 0 !important;
+  }
+
+  /* Vencimentos: cabeçalho quebra em duas linhas sem apertar */
+  .mf-due-head {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .mf-due-head-left,
+  .mf-due-head-right {
+    min-width: 0;
+  }
+
+  .mf-due-head-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Limite mensal: valor desce para a linha de baixo se não couber */
+  .mf-spending-cap-wrap > .d-flex {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  /* Caixinhas no painel: etiquetas abaixo do nome */
+  .dashboard-box-card > .d-flex:first-child {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .dashboard-box-card > .d-flex:first-child > .d-flex {
+    justify-content: flex-start !important;
+  }
+
+  /* Indicadores: valores inteiros dentro dos quadros (sem "R$ 3.592,…") */
+  .mf-overview-kpi {
+    min-width: 0;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .mf-overview-kpi-val {
+    font-size: clamp(0.84rem, 4.2vw, 0.95rem) !important;
+    letter-spacing: -0.02em;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* Abas do gráfico de indicadores: três partes iguais, sem rolagem */
+  .mf-overview-head-right {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mf-overview-mode-switch {
+    display: flex !important;
+    overflow: visible !important;
+    width: 100%;
+  }
+
+  .mf-overview-mode-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap;
+  }
+
+  /* Cabeçalho do gráfico de categorias: título numa linha, opções abaixo */
+  .d-flex:has(> #expenseCategoryChartType) {
+    flex-wrap: wrap;
+  }
+
+  .d-flex:has(> #expenseCategoryChartType) > h6,
+  .d-flex:has(> #expenseCategoryChartType) > .h6 {
+    flex: 1 1 100%;
+  }
+
+  /* Cabeçalhos de card com título + selo: título não se espreme */
+  .card .d-flex.justify-content-between > h5,
+  .card .d-flex.justify-content-between > h6,
+  .card .d-flex.justify-content-between > .h5,
+  .card .d-flex.justify-content-between > .h6 {
+    min-width: 0;
+  }
+
+  /* Quadros de resumo em duas colunas: valores menores para caber */
+  .budget-summary-card .fs-4,
+  .contas-stat .value,
+  .history-metric-card strong {
+    font-size: 1.1rem !important;
+    overflow-wrap: anywhere;
+  }
+
+  .budget-summary-card,
+  .contas-stat,
+  .history-metric-card {
+    padding: 0.85rem !important;
+  }
+
+  .budget-summary-card .small,
+  .contas-stat .label,
+  .history-metric-label {
+    font-size: 0.78rem !important;
+  }
+
+  /* Faixas de resumo (Cartões, Open Finance): 2 por linha */
+  .mf-ledger-strip,
+  .mf-ledger-strip.mf-of-summary-strip,
+  .mf-ledger-strip.mf-cards-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .mf-ledger-strip .mf-strip-cell {
+    border-right: none !important;
+    border-bottom: none !important;
+  }
+
+  .mf-strip-cell {
+    padding: 0.8rem 0.9rem;
+    min-width: 0;
+    border-left: none !important;
+    border-top: none !important;
+  }
+
+  .mf-strip-cell:nth-child(even) {
+    border-left: 1px solid var(--mf-rule) !important;
+  }
+
+  .mf-strip-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--mf-rule) !important;
+  }
+
+  .mf-strip-cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .mf-strip-value {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mf-strip-label {
+    font-size: 0.76rem;
+  }
+
+  /* Botões só de ícone em cartões e contas: toque confortável */
+  .mf-cc-icon-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .contas-installments-trigger {
+    min-height: 32px;
+  }
+
+  /* Textos pequenos demais */
+  #ovKpiRate,
+  .mf-box-ir-badge {
+    font-size: 0.72rem !important;
+  }
+
+  /* Títulos de seção com botão: botão ocupa a linha inteira com altura padrão */
+  .col-12.d-flex.flex-column > .btn,
+  .col-12.d-flex.flex-column > a.btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Tablet (toque) ---------- */
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .dashboard-mobile-carousel-dot {
+    box-sizing: content-box;
+    padding: 8px;
+    background-clip: content-box !important;
+  }
+
+  .dashboard-mobile-carousel-dots {
+    gap: 0 !important;
+  }
+
+  .mf-chart-type-btn,
+  .mf-icon-tool-btn,
+  .spending-profile-group-open,
+  .mf-cc-icon-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+}

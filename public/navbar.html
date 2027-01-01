@@ -1,16 +1,21 @@
-<nav class="navbar navbar-expand-lg navbar-dark fixed-top shadow-sm mf-navbar">
+<nav class="navbar navbar-expand-lg fixed-top mf-navbar">
   <div class="container">
-    <a class="navbar-brand mf-brand-logo" href="dashboard.html" aria-label="MyFinance">
-      <img
-        src="assets/icons/logo.png"
-        alt="MyFinance"
-        class="mf-brand-img"
-        loading="eager"
-        decoding="async"
-      />
+    <a class="navbar-brand mf-brand-logo mf-brand-lockup" href="dashboard.html" aria-label="MyFinance">
+      <svg class="mf-brand-mark" viewBox="11 11 42 42" width="24" height="24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="mf-nav-brand-core" x1="24" y1="40" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3b82f6" class="mf-brand-stop-start" />
+            <stop offset="100%" stop-color="#34d399" class="mf-brand-stop-end" />
+          </linearGradient>
+        </defs>
+        <path class="mf-brand-bracket" d="M11 26Q11 24 13 24H17Q19 24 19 26V43Q19 45 21 45H38Q40 45 40 47V51Q40 53 38 53H18Q11 53 11 46Z" fill="currentColor" />
+        <path class="mf-brand-bracket" d="M53 38Q53 40 51 40H47Q45 40 45 38V21Q45 19 43 19H26Q24 19 24 17V13Q24 11 26 11H46Q53 11 53 18Z" fill="currentColor" />
+        <rect x="24" y="24" width="16" height="16" rx="4" fill="url(#mf-nav-brand-core)" />
+      </svg>
+      <span class="mf-brand-wordmark">MyFinance</span>
     </a>
 
-    <ul class="navbar-nav ms-4 me-auto d-none d-lg-flex">
+    <ul class="navbar-nav ms-3 me-auto d-none d-lg-flex">
       <li class="nav-item">
         <a class="nav-link js-route-link" href="dashboard.html" data-route="dashboard.html">
           <i class="fa-solid fa-gauge-high me-1"></i>Dashboard
@@ -31,6 +36,21 @@
           <i class="fa-solid fa-wallet me-1"></i>Contas
         </a>
       </li>
+      <li class="nav-item">
+        <a class="nav-link js-route-link" href="cards.html" data-route="cards.html">
+          <i class="fa-solid fa-credit-card me-1"></i>Cartões
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link js-route-link" href="budgets.html" data-route="budgets.html">
+          <i class="fa-solid fa-bullseye me-1"></i>Orçamentos
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link js-route-link" href="open-finance.html" data-route="open-finance.html">
+          <i class="fa-solid fa-building-columns me-1"></i>Open Finance
+        </a>
+      </li>
     </ul>
 
     <div class="ms-auto d-flex align-items-center gap-2">
@@ -45,15 +65,29 @@
         <img id="mobileAvatarImg" class="mf-mobile-avatar d-none" alt="Avatar" />
         <span id="mobileAvatarFallback" class="mf-mobile-avatar-fallback">U</span>
 
+        <span class="mf-notif-badge mf-avatar-notif-badge js-notif-count d-none" aria-hidden="true">0</span>
+
         <span class="mf-mobile-toggle-chip" aria-hidden="true">
           <span class="mf-mobile-toggle-icon" aria-hidden="true"></span>
         </span>
       </button>
 
-      <div class="d-none d-lg-flex align-items-center gap-2">
+      <!-- On phones these live in the side menu; the notifications panel still opens from here -->
+      <div class="d-flex align-items-center gap-2 order-first order-lg-0">
+        <button
+          id="privacyToggleBtn"
+          class="mf-privacy-btn d-none d-lg-inline-flex"
+          type="button"
+          aria-label="Ocultar valores"
+          aria-pressed="false"
+          title="Ocultar valores"
+        >
+          <i class="fa-solid fa-eye" id="privacyToggleIcon"></i>
+        </button>
+
         <button
           id="themeToggleBtn"
-          class="mf-theme-icon-btn"
+          class="mf-theme-icon-btn d-none d-lg-inline-flex"
           type="button"
           aria-label="Alternar tema"
           title="Alternar tema"
@@ -64,7 +98,42 @@
           </span>
         </button>
 
-        <div class="dropdown" id="userMenu">
+        <div class="dropdown" id="notificationsMenu">
+          <button
+            id="notificationsBtn"
+            class="mf-theme-icon-btn position-relative d-none d-lg-inline-flex"
+            type="button"
+            data-bs-toggle="dropdown"
+            data-bs-auto-close="outside"
+            aria-expanded="false"
+            aria-label="Notificações"
+            title="Notificações"
+          >
+            <i class="fa-regular fa-bell"></i>
+            <span id="notificationsBadge" class="mf-notif-badge d-none">0</span>
+          </button>
+
+          <div class="dropdown-menu dropdown-menu-end mf-notif-dropdown p-0" aria-labelledby="notificationsBtn">
+            <div class="mf-notif-head">
+              <strong>Notificações</strong>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-none" id="markAllNotificationsReadBtn">
+                Marcar tudo como lido
+              </button>
+            </div>
+            <div id="notificationsList" class="mf-notif-list">
+              <div class="mf-notif-empty">Nenhuma notificação no momento.</div>
+            </div>
+            <div class="mf-notif-push d-none" id="pushSettingRow">
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="pushToggle" aria-describedby="pushHint" />
+                <label class="form-check-label" for="pushToggle">Avisar neste aparelho</label>
+              </div>
+              <p class="mf-notif-push-hint" id="pushHint">Vencimentos e orçamento chegam mesmo com o app fechado.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropdown d-none d-lg-block" id="userMenu">
           <button
             class="btn btn-sm btn-outline-light d-flex align-items-center justify-content-center p-0 user-avatar-btn"
             id="userMenuBtn"
@@ -80,7 +149,6 @@
           <ul class="user-menu dropdown-menu dropdown-menu-end p-2" aria-labelledby="userMenuBtn" style="min-width: 280px;">
             <li class="px-2 py-2">
               <div class="d-flex align-items-center gap-2">
-                <div class="user-avatar-badge" id="userAvatarBadge"></div>
                 <div class="flex-grow-1">
                   <div class="small text-muted">Bem-vindo de volta</div>
                   <div class="fw-bold" id="userDisplayName">Usuario</div>
@@ -89,19 +157,6 @@
             </li>
 
             <li><hr class="dropdown-divider my-2" /></li>
-
-            <li class="px-2 mt-2 mb-2">
-              <div class="small text-muted mb-1">Cor do perfil</div>
-              <div class="d-flex gap-2 profile-color-picker" id="profileColorPicker">
-                <button class="profile-color" type="button" data-color="blue" title="Azul"></button>
-                <button class="profile-color" type="button" data-color="purple" title="Roxo"></button>
-                <button class="profile-color" type="button" data-color="yellow" title="Amarelo"></button>
-                <button class="profile-color" type="button" data-color="red" title="Vermelho"></button>
-                <button class="profile-color" type="button" data-color="mint" title="#00FA9A"></button>
-                <button class="profile-color" type="button" data-color="spring" title="#00FF7F"></button>
-                <button class="profile-color" type="button" data-color="magenta" title="#D02090"></button>
-              </div>
-            </li>
 
             <li class="px-2 mb-2 d-grid gap-2">
               <button
@@ -136,6 +191,30 @@
 
               <a
                 class="btn btn-sm btn-outline-secondary js-route-link"
+                href="cards.html"
+                data-route="cards.html"
+              >
+                <i class="fa-solid fa-credit-card me-2"></i>Cartões &amp; Faturas
+              </a>
+
+              <a
+                class="btn btn-sm btn-outline-secondary js-route-link"
+                href="open-finance.html"
+                data-route="open-finance.html"
+              >
+                <i class="fa-solid fa-building-columns me-2"></i>Open Finance
+              </a>
+
+              <a
+                class="btn btn-sm btn-outline-secondary js-route-link"
+                href="budgets.html"
+                data-route="budgets.html"
+              >
+                <i class="fa-solid fa-bullseye me-2"></i>Orçamentos
+              </a>
+
+              <a
+                class="btn btn-sm btn-outline-secondary js-route-link"
                 href="family.html"
                 data-route="family.html"
               >
@@ -147,7 +226,7 @@
                 href="settings.html"
                 data-route="settings.html"
               >
-                <i class="fa-solid fa-gear me-2"></i>Configuraçoes
+                <i class="fa-solid fa-gear me-2"></i>Configurações
               </a>
 
               <button
@@ -167,6 +246,7 @@
   </div>
 </nav>
 
+<div class="mf-notif-backdrop" id="mfNotifBackdrop" aria-hidden="true"></div>
 <div class="mf-overlay d-lg-none" id="mfOverlay"></div>
 
 <aside class="mf-sidebar d-lg-none" id="mfSidebar" aria-label="Menu lateral">
@@ -189,12 +269,18 @@
       <div class="small text-muted">Conta</div>
       <div class="fw-bold" id="mobileUserDisplayName">Usuario</div>
     </div>
-
-    <div class="mf-sidebar-avatar-badge" id="mobileUserAvatarBadge"></div>
   </div>
 
   <div class="mf-section">
-    <div class="mf-section-title">Aparencia</div>
+    <div class="mf-section-title">Avisos</div>
+    <button class="mf-item w-100 text-start" id="mobileNotificationsBtn" type="button">
+      <i class="fa-regular fa-bell"></i> <span>Notificações</span>
+      <span class="mf-item-count js-notif-count d-none">0</span>
+    </button>
+  </div>
+
+  <div class="mf-section">
+    <div class="mf-section-title">Aparência</div>
     <div class="mf-theme-modes" role="group" aria-label="Tema">
       <button class="mf-theme-mode theme-option" data-theme="system" type="button">
         <span class="icon"><i class="fa-solid fa-display"></i></span>
@@ -220,17 +306,6 @@
         </span>
       </button>
     </div>
-
-    <div class="small text-muted mt-3 mb-2">Cor do perfil</div>
-    <div class="mf-colors profile-color-picker" id="mobileProfileColorPicker">
-      <button class="profile-color" type="button" data-color="blue" title="Azul"></button>
-      <button class="profile-color" type="button" data-color="purple" title="Roxo"></button>
-      <button class="profile-color" type="button" data-color="yellow" title="Amarelo"></button>
-      <button class="profile-color" type="button" data-color="red" title="Vermelho"></button>
-      <button class="profile-color" type="button" data-color="mint" title="#00FA9A"></button>
-      <button class="profile-color" type="button" data-color="spring" title="#00FF7F"></button>
-      <button class="profile-color" type="button" data-color="magenta" title="#D02090"></button>
-    </div>
   </div>
 
   <div class="mf-section">
@@ -241,7 +316,10 @@
   </div>
 
   <div class="mf-section">
-    <div class="mf-section-title">Seção</div>
+    <div class="mf-section-title">Sessão</div>
+    <button class="mf-item w-100 text-start" id="mobilePrivacyToggleBtn" type="button" aria-pressed="false">
+      <i class="fa-solid fa-eye" id="mobilePrivacyToggleIcon"></i> <span id="mobilePrivacyToggleLabel">Ocultar valores</span>
+    </button>
     <button class="mf-item w-100 text-start" id="openLogoutBtnMobile" type="button">
       <i class="fa-solid fa-right-from-bracket"></i> <span>Sair</span>
     </button>
@@ -260,7 +338,7 @@
 
     <a href="transactions.html" class="js-route-link" data-route="transactions.html">
       <i class="fa-solid fa-list-check"></i>
-      <span>Lanc.</span>
+      <span>Lançam.</span>
     </a>
 
     <a href="boxes.html" class="js-route-link" data-route="boxes.html">
@@ -287,7 +365,7 @@
 
       <div class="modal-header">
         <div class="modal-title">
-          <i class="fa-solid fa-grid-2"></i>
+          <i class="fa-solid fa-table-cells-large"></i>
           Atalhos
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
@@ -311,11 +389,35 @@
             </div>
           </a>
 
+          <a class="mf-sheet-item js-route-link" href="cards.html" data-route="cards.html">
+            <i class="fa-solid fa-credit-card"></i>
+            <div>
+              <div class="t1">Cartões &amp; Faturas</div>
+              <div class="t2">Limites e fatura mensal</div>
+            </div>
+          </a>
+
+          <a class="mf-sheet-item js-route-link" href="open-finance.html" data-route="open-finance.html">
+            <i class="fa-solid fa-building-columns"></i>
+            <div>
+              <div class="t1">Open Finance</div>
+              <div class="t2">Conectar bancos via Pluggy</div>
+            </div>
+          </a>
+
+          <a class="mf-sheet-item js-route-link" href="budgets.html" data-route="budgets.html">
+            <i class="fa-solid fa-bullseye"></i>
+            <div>
+              <div class="t1">Orçamentos</div>
+              <div class="t2">Limites mensais por categoria</div>
+            </div>
+          </a>
+
           <a class="mf-sheet-item js-route-link" href="settings.html" data-route="settings.html">
             <i class="fa-solid fa-gear"></i>
             <div>
-              <div class="t1">Configuraçoes</div>
-              <div class="t2">Conta e preferencias</div>
+              <div class="t1">Configurações</div>
+              <div class="t2">Conta e preferências</div>
             </div>
           </a>
 
@@ -336,13 +438,13 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">
+        <h2 class="h5 modal-title">
           <i class="fa-solid fa-user-pen text-primary me-2"></i>Alterar nome
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
       <div class="modal-body">
-        <label class="form-label">Nome</label>
+        <label class="form-label" for="profileNameInput">Nome</label>
         <input id="profileNameInput" class="form-control" placeholder="Seu nome" />
       </div>
       <div class="modal-footer">
@@ -359,18 +461,63 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">
-          <i class="fa-solid fa-image text-primary me-2"></i>Alterar avatar
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div>
+          <h2 class="h5 modal-title mb-0">
+            <i class="fa-solid fa-image text-primary me-2"></i>Alterar foto de perfil
+          </h2>
+          <small class="text-muted">Ajuste o recorte antes de salvar</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
       <div class="modal-body">
-        <label class="form-label">Escolha uma imagem</label>
-        <input id="profileAvatarInput" type="file" class="form-control" accept="image/*" />
-        <div class="form-text">Tamanho maximo recomendado: 1MB.</div>
+        <div id="avatarErrorBanner" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+
+        <div id="avatarDropZone" class="mf-avatar-dropzone">
+          <input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Escolher imagem de perfil" />
+          <i class="fa-solid fa-cloud-arrow-up fs-3 text-primary"></i>
+          <div class="fw-semibold small">Clique ou arraste uma imagem aqui</div>
+          <div class="text-muted" style="font-size: 0.76rem;">JPG, PNG ou WEBP • Máximo 5MB</div>
+        </div>
+
+        <div id="avatarEditorStage" class="d-none">
+          <div class="mf-avatar-canvas-wrap mb-3">
+            <canvas id="avatarCropCanvas" width="240" height="240"></canvas>
+          </div>
+          <div class="text-center text-muted mb-2" style="font-size: 0.76rem;">
+            Arraste a foto para enquadrar no círculo
+          </div>
+
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="fa-solid fa-magnifying-glass-minus text-muted small"></i>
+            <input id="avatarZoomRange" type="range" class="form-range flex-grow-1" min="1" max="3" step="0.05" value="1" aria-label="Zoom" />
+            <i class="fa-solid fa-magnifying-glass-plus text-muted small"></i>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="avatarRotateBtn">
+              <i class="fa-solid fa-rotate-right me-1"></i>Girar 90°
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="avatarChangeFileBtn">
+              <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>Trocar imagem
+            </button>
+          </div>
+        </div>
+
+        <div id="avatarUploadProgressWrap" class="d-none mt-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted" id="avatarUploadProgressLabel">Enviando imagem...</span>
+            <span class="mf-mono" id="avatarUploadProgressPct">0%</span>
+          </div>
+          <div class="progress" style="height: 6px;">
+            <div id="avatarUploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%"></div>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Fechar</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button" id="cancelAvatarModalBtn">Cancelar</button>
+        <button class="btn btn-primary" id="saveProfileAvatarBtn" type="button" disabled>
+          <i class="fa-solid fa-check me-2"></i>Salvar foto
+        </button>
       </div>
     </div>
   </div>
@@ -380,17 +527,17 @@
   <div class="modal-dialog modal-sm modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h6 class="modal-title">
+        <h2 class="h6 modal-title">
           <i class="fa-solid fa-people-roof text-primary me-2"></i>
           Código da família
-        </h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
 
       <div class="modal-body">
         <div class="mb-2">
-          <label class="form-label small">Código</label>
-          <input id="inviteCodeInput" class="form-control invite-code-input" readonly />
+          <label class="form-label small" for="inviteCodeInput">Código</label>
+          <input id="inviteCodeInput" class="form-control invite-code-input" readonly aria-label="Código de convite" />
         </div>
 
         <div class="d-flex gap-2">
@@ -401,6 +548,28 @@
             <i class="fa-solid fa-rotate"></i> Gerar novo
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="h5 modal-title">
+          <i class="fa-solid fa-right-from-bracket text-danger me-2"></i>
+          Confirmar saída
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <p>Tem certeza que deseja sair do MyFinance?</p>
+        <p class="text-muted small mb-0">Você será desconectado e redirecionado para a página de login.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
       </div>
     </div>
   </div>

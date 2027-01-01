@@ -3,90 +3,951 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#111111">
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
-  <title>Login - MyFinance</title>
+  <meta name="description" content="MyFinance — Controle financeiro pessoal e familiar com Open Finance, bancos e cartões separados, faturas pagas automaticamente, caixinhas e modo privacidade." />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <title>MyFinance — Finanças Pessoais e Familiares sem Ruído</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
-
-  <link href="assets/css/auth.css" rel="stylesheet" />
-  <link href="assets/css/light-mode.css" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/landing.css?v=42" rel="stylesheet" />
 </head>
+<body class="nv-body">
+  <!-- ===== STICKY GLASS HEADER ===== -->
+  <header class="nv-header" id="nvHeader">
+    <div class="nv-container nv-header-inner">
+      <a href="#topo" class="nv-brand" aria-label="MyFinance">
+        <svg class="nv-brand-mark" viewBox="11 11 42 42" width="26" height="26" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mf-landing-hdr-core" x1="24" y1="40" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f43f5e" />
+              <stop offset="100%" stop-color="#22c55e" />
+            </linearGradient>
+          </defs>
+          <path d="M11 26Q11 24 13 24H17Q19 24 19 26V43Q19 45 21 45H38Q40 45 40 47V51Q40 53 38 53H18Q11 53 11 46Z" fill="#ffffff" />
+          <path d="M53 38Q53 40 51 40H47Q45 40 45 38V21Q45 19 43 19H26Q24 19 24 17V13Q24 11 26 11H46Q53 11 53 18Z" fill="#ffffff" />
+          <rect x="24" y="24" width="16" height="16" rx="4" fill="url(#mf-landing-hdr-core)" />
+        </svg>
+        <span class="nv-brand-wordmark">MyFinance</span>
+      </a>
 
-<body>
-  <div id="alert-container"
-       class="position-fixed top-0 start-50 translate-middle-x mt-3"
-       style="z-index: 1055; width: 90%; max-width: 420px;">
-  </div>
+      <nav class="nv-nav" aria-label="Navegação principal">
+        <a href="#open-finance">Open Finance</a>
+        <a href="#modulos">Cartões</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#caixinhas">Caixinhas</a>
+        <a href="#parcelas">Parcelas</a>
+        <a href="#seguranca">Segurança</a>
+        <a href="#faq">FAQ</a>
+      </nav>
 
-  <div class="auth-container">
-    <div class="auth-card">
-
-      <div class="auth-header">
-        <div class="logo-main">
-          <i class="fa-solid fa-wallet"></i>
-          MyFinance
-        </div>
-        <p class="logo-subtitle">Controle financeiro inteligente</p>
+      <div class="nv-header-actions">
+        <a href="dashboard.html" class="nv-btn nv-btn-glass nv-btn-hide-sm">
+          <i class="fa-solid fa-gauge-high"></i>
+          <span data-dashboard-cta-label>Dashboard</span>
+        </a>
+        <a href="register.html" class="nv-btn nv-btn-primary">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Registrar-se</span>
+        </a>
+        <button
+          type="button"
+          class="nv-mobile-toggle"
+          id="nvMobileMenuBtn"
+          aria-label="Abrir menu"
+          aria-controls="nvMobileDrawer"
+          aria-expanded="false"
+        >
+          <i class="fa-solid fa-bars"></i>
+        </button>
       </div>
+    </div>
+  </header>
 
-      <div class="auth-body">
-        <form id="loginForm">
+  <nav class="nv-mobile-drawer" id="nvMobileDrawer" aria-label="Menu mobile">
+    <a href="#open-finance" class="nv-drawer-link">Open Finance &amp; Bancos</a>
+    <a href="#modulos" class="nv-drawer-link">Cartões &amp; Faturas</a>
+    <a href="#recursos" class="nv-drawer-link">Recursos</a>
+    <a href="#caixinhas" class="nv-drawer-link">Caixinhas &amp; CDI</a>
+    <a href="#parcelas" class="nv-drawer-link">Parcelas individuais</a>
+    <a href="#seguranca" class="nv-drawer-link">Segurança &amp; LGPD</a>
+    <a href="#faq" class="nv-drawer-link">Perguntas frequentes</a>
+    <div class="nv-mobile-drawer-actions">
+      <a href="dashboard.html" class="nv-btn nv-btn-glass">Dashboard</a>
+      <a href="register.html" class="nv-btn nv-btn-primary">Registrar-se</a>
+    </div>
+  </nav>
 
-          <div class="input-group-custom">
-            <label class="input-label" for="email">Email</label>
-            <div class="input-with-icon">
-              <i class="fa-solid fa-envelope input-icon"></i>
-              <input class="auth-input" type="email" placeholder="seuemail.com" required id="email" />
+  <main id="topo">
+    <!-- ===== CONTAINED ANIMATED HERO ===== -->
+    <section class="nv-hero-section">
+      <div class="nv-container">
+        <div class="nv-hero-card">
+          <div class="nv-hero-aurora" aria-hidden="true"></div>
+          <div class="nv-hero-grid-bg" aria-hidden="true"></div>
+
+          <div class="nv-hero-badge">
+            <span class="nv-badge-dot" aria-hidden="true"></span>
+            <span>Open Finance + Controle Pessoal e Familiar no mesmo lugar</span>
+          </div>
+
+          <h1 class="nv-hero-title">
+            Bancos, cartões e metas.
+            <span class="nv-hero-title-accent">Sem ruído.</span>
+          </h1>
+
+          <p class="nv-hero-subtitle">
+            Conecte suas contas bancárias e cartões separados, escolha quais bancos entram no seu saldo, aprove lançamentos sem categoria em 1 clique e acompanhe faturas com pagamento computado automaticamente.
+          </p>
+
+          <div class="nv-hero-cta">
+            <a href="register.html" class="nv-btn nv-btn-primary nv-btn-lg">
+              <i class="fa-solid fa-rocket"></i>
+              <span>Registrar-se grátis</span>
+            </a>
+            <a href="dashboard.html" class="nv-btn nv-btn-glass nv-btn-lg">
+              <i class="fa-solid fa-gauge-high"></i>
+              <span data-dashboard-cta-label>Acessar Dashboard</span>
+            </a>
+          </div>
+
+          <div class="nv-hero-stats">
+            <div class="nv-hero-stat">
+              <span class="nv-hero-stat-val nv-mono">Open Finance</span>
+              <span class="nv-hero-stat-label">Bancos e cartões separados</span>
+            </div>
+            <div class="nv-hero-stat">
+              <span class="nv-hero-stat-val nv-mono">Faturas Auto</span>
+              <span class="nv-hero-stat-label">Pagamento computado ao atualizar</span>
+            </div>
+            <div class="nv-hero-stat">
+              <span class="nv-hero-stat-val nv-mono">100% Grátis</span>
+              <span class="nv-hero-stat-label">Sem anúncios e conforme a LGPD</span>
             </div>
           </div>
 
-          <div class="input-group-custom">
-            <label class="input-label" for="password">Senha</label>
-            <div class="input-with-icon">
-              <i class="fa-solid fa-lock input-icon"></i>
-              <input class="auth-input" type="password" placeholder="Digite sua senha" required id="password" />
+          <!-- 3 Real Product Screenshots (Desktop Dashboard + Left/Right Mobile) -->
+          <div class="nv-hero-stage">
+            <div class="nv-phone-shot is-left">
+              <img
+                src="assets/screenshots/hero-dashboard-mobile.png?v=42"
+                alt="MyFinance Mobile — Dashboard com saldo acumulado e contas bancárias integradas"
+                loading="eager"
+              />
+            </div>
 
-              <button type="button" class="password-toggle" id="togglePassword" aria-label="Mostrar/ocultar senha">
-                <i class="fa-solid fa-eye"></i>
+            <div class="nv-shot-desktop">
+              <div class="nv-window-bar">
+                <div class="nv-window-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="nv-window-url">myfinance.app/dashboard</span>
+                <span style="width:42px" aria-hidden="true"></span>
+              </div>
+              <img
+                src="assets/screenshots/dashboard-dark.png?v=42"
+                alt="MyFinance Dashboard real — Saldo acumulado, contas bancárias com escolha por banco e vencimentos"
+                loading="eager"
+                data-lightbox-img
+                style="cursor:zoom-in"
+              />
+            </div>
+
+            <div class="nv-phone-shot is-right">
+              <img
+                src="assets/screenshots/hero-openfinance-mobile.png?v=42"
+                alt="MyFinance Mobile — Open Finance com contas bancárias e cartões separados"
+                loading="eager"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== INFINITE CAPABILITY TICKER ===== -->
+    <div class="nv-marquee-wrap" aria-label="Recursos inclusos">
+      <div class="nv-marquee-track">
+        <span class="nv-ticker-pill"><i class="fa-solid fa-building-columns"></i>Bancos e cartões separados</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-sliders"></i>Escolha quais bancos entram no saldo</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-circle-check"></i>Faturas pagas automaticamente</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-bell"></i>Aviso para lançamentos sem categoria</span>
+        <span class="nv-ticker-pill"><i class="fa-regular fa-credit-card"></i>Página dedicada por cartão</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-eye-slash"></i>Modo Privacidade com 1 clique</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-piggy-bank"></i>Caixinhas com rendimento automático</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-arrow-down-9-1"></i>Pague parcelas de trás para frente</span>
+        <span class="nv-ticker-pill"><i class="fa-solid fa-people-roof"></i>Carteira compartilhada em família</span>
+        <!-- Duplicate track for seamless loop -->
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-building-columns"></i>Bancos e cartões separados</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-sliders"></i>Escolha quais bancos entram no saldo</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-circle-check"></i>Faturas pagas automaticamente</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-bell"></i>Aviso para lançamentos sem categoria</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-regular fa-credit-card"></i>Página dedicada por cartão</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-eye-slash"></i>Modo Privacidade com 1 clique</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-piggy-bank"></i>Caixinhas com rendimento automático</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-arrow-down-9-1"></i>Pague parcelas de trás para frente</span>
+        <span class="nv-ticker-pill" aria-hidden="true"><i class="fa-solid fa-people-roof"></i>Carteira compartilhada em família</span>
+      </div>
+    </div>
+
+    <!-- ===== SHOWCASE 0: OPEN FINANCE & BANCOS INTEGRADOS ===== -->
+    <section class="nv-section" id="open-finance">
+      <div class="nv-container">
+        <div class="nv-showcase">
+          <div class="nv-reveal">
+            <span class="nv-cat-pill rose"><i class="fa-solid fa-building-columns"></i>Open Finance</span>
+            <h2 class="nv-h2">Seus bancos e cartões organizados, no seu controle</h2>
+            <p class="nv-lead">Conecte suas contas bancárias com acesso somente leitura. Contas correntes e cartões ficam claramente separados, com os ícones de cada banco — e você decide quais contas entram no saldo, entradas e saídas da página inicial.</p>
+
+            <div class="nv-showcase-list" role="tablist" aria-label="Recursos de Open Finance">
+              <button type="button" class="nv-showcase-tab is-active" data-of-showcase-tab="overview">
+                <div class="nv-showcase-tab-title">
+                  <i class="fa-solid fa-landmark" style="color:#f43f5e"></i>
+                  <span>Contas bancárias e cartões separados</span>
+                </div>
+                <p class="nv-showcase-tab-desc">Veja o saldo de cada instituição com seu ícone próprio e acompanhe faturas e limites em uma seção dedicada.</p>
+              </button>
+
+              <button type="button" class="nv-showcase-tab" data-of-showcase-tab="bento">
+                <div class="nv-showcase-tab-title">
+                  <i class="fa-solid fa-chart-line" style="color:#22c55e"></i>
+                  <span>Evolução de saldo, recorrências e investimentos</span>
+                </div>
+                <p class="nv-showcase-tab-desc">Acompanhe a curva de saldo dos últimos 12 meses, principais categorias com variação mensal, assinaturas e carteira de investimentos.</p>
+              </button>
+
+              <button type="button" class="nv-showcase-tab" data-of-showcase-tab="pending">
+                <div class="nv-showcase-tab-title">
+                  <i class="fa-solid fa-bell" style="color:#fbbf24"></i>
+                  <span>Aprovação rápida quando vem sem categoria</span>
+                </div>
+                <p class="nv-showcase-tab-desc">As transações da conta caem direto nos seus lançamentos; se alguma chegar sem categoria, fica pendente e você recebe um aviso para classificar e aprovar em 1 clique.</p>
               </button>
             </div>
           </div>
 
-          <div class="remember-me" id="rememberMe">
-            <div class="remember-checkbox" id="rememberCheckbox"></div>
-            <span class="remember-label">Lembrar usuário</span>
+          <div class="nv-showcase-visual nv-reveal" data-reveal-delay="120">
+            <div class="nv-visual-frame theme-rose">
+              <div class="nv-real-shot-wrap">
+                <div class="nv-window-bar">
+                  <div class="nv-window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <span class="nv-window-url" id="nvOfShotUrl">myfinance.app/open-finance</span>
+                  <span style="width:36px" aria-hidden="true"></span>
+                </div>
+                <img
+                  id="nvOfShotImg"
+                  src="assets/screenshots/open-finance-dark.png?v=42"
+                  alt="Tela real de Open Finance com contas bancárias e cartões separados e ícones dos bancos"
+                  loading="lazy"
+                  data-lightbox-img
+                />
+                <span class="nv-shot-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i>Ampliar</span>
+              </div>
+              <div class="nv-shot-caption-bar" style="border-radius:10px;margin-top:12px;border:1px solid rgba(255,255,255,0.08)">
+                <span id="nvOfShotCaption">Contas bancárias e cartões de crédito separados com emblemas de cada banco</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ASYMMETRIC BENTO GRID ===== -->
+    <section class="nv-section" id="recursos">
+      <div class="nv-container">
+        <div class="nv-section-head nv-reveal">
+          <span class="nv-cat-pill rose"><i class="fa-solid fa-sparkles"></i>Novo visual Obsidian</span>
+          <h2 class="nv-h2">Por que gerenciar seu dinheiro no MyFinance</h2>
+          <p class="nv-lead">Cada tela segue o mesmo design limpo e direto — para responder o que importa em segundos, sem planilhas confusas.</p>
+        </div>
+
+        <div class="nv-bento">
+          <!-- Left card -->
+          <article class="nv-bento-card nv-col-4 nv-reveal">
+            <div>
+              <span class="nv-bento-icon"><i class="fa-solid fa-building-columns"></i></span>
+              <h3>Bancos integrados na tela inicial</h3>
+              <p>Veja seus bancos direto no painel principal e ative ou desative com um toque quais contas entram no Saldo acumulado, Entradas e Saídas.</p>
+            </div>
+            <div class="nv-mini-tags">
+              <span class="nv-mini-tag">Escolha por banco</span>
+              <span class="nv-mini-tag">Saldo real</span>
+              <span class="nv-mini-tag">Ícones dos bancos</span>
+            </div>
+          </article>
+
+          <!-- Center Orbital Hub -->
+          <article class="nv-bento-card nv-orbit-card nv-col-4 nv-reveal" data-reveal-delay="80">
+            <div class="nv-orbit-stage" aria-hidden="true">
+              <div class="nv-orbit-ring">
+                <span class="nv-orbit-node n1"><i class="fa-solid fa-building-columns"></i></span>
+                <span class="nv-orbit-node n2"><i class="fa-regular fa-credit-card"></i></span>
+                <span class="nv-orbit-node n3"><i class="fa-solid fa-box"></i></span>
+                <span class="nv-orbit-node n4"><i class="fa-solid fa-people-roof"></i></span>
+              </div>
+              <div class="nv-orbit-core">
+                <strong>9+</strong>
+                <span>Módulos</span>
+              </div>
+            </div>
+            <div>
+              <h3>Ecossistema integrado</h3>
+              <p>Open Finance, Cartões, Lançamentos, Contas, Parcelas, Caixinhas, Orçamentos, Categorias e Família conversando entre si.</p>
+            </div>
+          </article>
+
+          <!-- Right Interactive Privacy Card -->
+          <article class="nv-bento-card nv-col-4 nv-reveal" data-reveal-delay="140">
+            <div>
+              <span class="nv-bento-icon"><i class="fa-solid fa-eye-slash"></i></span>
+              <h3>Modo Privacidade instantâneo</h3>
+              <p>Abra o app em qualquer lugar sem expor seu saldo. Um clique aplica desfoque elegante em todos os valores monetários.</p>
+            </div>
+            <div class="nv-privacy-demo" id="nvPrivacyDemo">
+              <span class="nv-privacy-demo-val">R$ 14.324,90</span>
+              <button type="button" class="nv-privacy-demo-btn" id="nvPrivacyDemoBtn" aria-pressed="false">
+                <i class="fa-solid fa-eye-slash me-1"></i>Ocultar
+              </button>
+            </div>
+          </article>
+
+          <!-- Bottom 4-col micro-tiles -->
+          <article class="nv-bento-card nv-col-3 nv-reveal" data-reveal-delay="40">
+            <div>
+              <span class="nv-bento-icon"><i class="fa-solid fa-circle-check"></i></span>
+              <h3>Fatura paga automaticamente</h3>
+              <p>Ao atualizar seus cartões, pagamentos de fatura são reconhecidos e baixados sem você precisar lançar duas vezes.</p>
+            </div>
+          </article>
+
+          <article class="nv-bento-card nv-col-3 nv-reveal" data-reveal-delay="90">
+            <div>
+              <span class="nv-bento-icon"><i class="fa-solid fa-bell"></i></span>
+              <h3>Aprovação de categoria</h3>
+              <p>Transações bancárias sem categoria ficam pendentes e notificam você para classificar com 1 clique.</p>
+            </div>
+          </article>
+
+          <article class="nv-bento-card nv-col-3 nv-reveal" data-reveal-delay="140">
+            <div>
+              <span class="nv-bento-icon"><i class="fa-solid fa-bullseye"></i></span>
+              <h3>Orçamentos e alertas</h3>
+              <p>Defina tetos mensais por categoria e receba avisos claros ao atingir 80% ou 100% do limite.</p>
+            </div>
+          </article>
+
+          <article class="nv-bento-card nv-col-3 nv-reveal" data-reveal-delay="190">
+            <div>
+              <span class="nv-bento-icon"><i class="fa-solid fa-moon"></i></span>
+              <h3>Escuro Obsidian &amp; Claro</h3>
+              <p>Alternância instantânea entre o tema escuro fosco de alta legibilidade e o modo claro papel.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SHOWCASE A: CAIXINHAS & CDI (INTERACTIVE TABS) ===== -->
+    <section class="nv-section" id="caixinhas">
+      <div class="nv-container">
+        <div class="nv-showcase">
+          <div class="nv-reveal">
+            <span class="nv-cat-pill cyan"><i class="fa-solid fa-box"></i>Caixinhas &amp; CDI</span>
+            <h2 class="nv-h2">Faça sua reserva crescer com cálculo diário de CDI</h2>
+            <p class="nv-lead">Separe objetivos como reserva de emergência, viagens ou troca de carro com rendimento automático sincronizado e extrato auditável.</p>
+
+            <div class="nv-showcase-list" role="tablist" aria-label="Recursos de Caixinhas">
+              <button type="button" class="nv-showcase-tab is-active" data-box-tab="cdi">
+                <div class="nv-showcase-tab-title">
+                  <i class="fa-solid fa-chart-line" style="color:#38bdf8"></i>
+                  <span>Rendimento CDI automático em dias úteis</span>
+                </div>
+                <p class="nv-showcase-tab-desc">Configure o percentual do CDI (100%, 105%, 110%) com proteção contra duplicidade e cálculo líquido estimado.</p>
+              </button>
+
+              <button type="button" class="nv-showcase-tab" data-box-tab="meta">
+                <div class="nv-showcase-tab-title">
+                  <i class="fa-solid fa-flag-checkered" style="color:#4ade80"></i>
+                  <span>Metas claras com barra de progresso</span>
+                </div>
+                <p class="nv-showcase-tab-desc">Veja quanto já foi acumulado e quanto falta para concluir cada objetivo financeiro.</p>
+              </button>
+
+              <button type="button" class="nv-showcase-tab" data-box-tab="extrato">
+                <div class="nv-showcase-tab-title">
+                  <i class="fa-solid fa-clock-rotate-left" style="color:#c084fc"></i>
+                  <span>Extrato completo por caixinha</span>
+                </div>
+                <p class="nv-showcase-tab-desc">Acompanhe cada depósito, retirada e rendimento diário com integração opcional à carteira principal.</p>
+              </button>
+            </div>
           </div>
 
-          <button class="btn-auth" type="submit">
-            <i class="fa-solid fa-right-to-bracket me-2"></i>
-            Entrar na conta
-          </button>
-        </form>
+          <div class="nv-showcase-visual nv-reveal" data-reveal-delay="120">
+            <div class="nv-visual-frame theme-cyan">
+              <div class="nv-real-shot-wrap" id="nvBoxShotWrap">
+                <div class="nv-window-bar">
+                  <div class="nv-window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <span class="nv-window-url" id="nvBoxShotUrl">myfinance.app/boxes</span>
+                  <span style="width:36px" aria-hidden="true"></span>
+                </div>
+                <img
+                  id="nvBoxShotImg"
+                  src="assets/screenshots/boxes-dark.png?v=42"
+                  alt="Tela real de Caixinhas com rendimento CDI no MyFinance"
+                  loading="lazy"
+                  data-lightbox-img
+                />
+                <span class="nv-shot-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i>Ampliar</span>
+              </div>
+              <div class="nv-shot-caption-bar" style="border-radius:10px;margin-top:12px;border:1px solid rgba(255,255,255,0.1)">
+                <span id="nvBoxShotCaption">Reserva de Emergência (CDB 105% CDI) e Viagem Europa (LCI/LCA isento de IR)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        <div class="auth-links">
-          <a href="forgot-password.html" class="link-item">
-            <i class="fa-solid fa-key"></i>
-            Recuperar senha
+    <!-- ===== SHOWCASE B: PARCELAS INDIVIDUAIS & TRÁS P/ FRENTE (REVERSED + LIVE DEMO) ===== -->
+    <section class="nv-section" id="parcelas">
+      <div class="nv-container">
+        <div class="nv-showcase is-reversed">
+          <div class="nv-reveal">
+            <span class="nv-cat-pill amber"><i class="fa-solid fa-list-ol"></i>Contas &amp; Parcelas</span>
+            <h2 class="nv-h2">Pague qualquer parcela — inclusive de trás para frente</h2>
+            <p class="nv-lead">Antecipou a última parcela do crediário ou financiamento para ganhar desconto? Visualize todas as parcelas individuais, inverta a ordem com um clique e registre exatamente o valor pago.</p>
+
+            <div class="nv-feature-chips">
+              <span class="nv-feature-chip"><i class="fa-solid fa-arrow-down-9-1" style="color:#fcd34d"></i>Ordem 11 → 1</span>
+              <span class="nv-feature-chip"><i class="fa-solid fa-tag" style="color:#4ade80"></i>Desconto por antecipação</span>
+              <span class="nv-feature-chip"><i class="fa-solid fa-calendar-check" style="color:#60a5fa"></i>Próx. vencimento real</span>
+              <span class="nv-feature-chip"><i class="fa-solid fa-repeat" style="color:#f472b6"></i>Assinaturas &amp; Fixas</span>
+            </div>
+          </div>
+
+          <div class="nv-showcase-visual nv-reveal" data-reveal-delay="120">
+            <div class="nv-visual-frame theme-amber">
+              <div class="nv-visual-frame-bar">
+                <div class="nv-theme-preview-tabs" role="tablist" aria-label="Modo de visualização de Contas">
+                  <button type="button" class="nv-theme-preview-btn is-active" data-parcelas-view="modal">Tela real (Parcelas)</button>
+                  <button type="button" class="nv-theme-preview-btn" data-parcelas-view="table">Tabela (Claro)</button>
+                  <button type="button" class="nv-theme-preview-btn" data-parcelas-view="demo">Simular aqui</button>
+                </div>
+              </div>
+
+              <div class="nv-real-shot-wrap" id="nvParcelasShotPane">
+                <img
+                  id="nvParcelasShotImg"
+                  src="assets/screenshots/parcelas-modal.png"
+                  alt="Tela real do modal Todas as Parcelas no MyFinance em ordem trás para frente"
+                  loading="lazy"
+                  data-lightbox-img
+                />
+                <span class="nv-shot-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i>Ampliar</span>
+              </div>
+
+              <div class="nv-visual-card" id="nvParcelasDemoPane" hidden>
+                <div class="nv-mock-head" style="flex-wrap:wrap;gap:10px">
+                  <div>
+                    <div style="font-weight:700;font-size:0.95rem">Gazin — Celular</div>
+                    <span class="nv-mock-chip green" id="nvDemoPaidBadge" style="margin-top:4px">4/11 pagas</span>
+                  </div>
+                  <div class="nv-demo-controls" role="group" aria-label="Demonstração de ordem das parcelas">
+                    <button type="button" class="nv-demo-order-btn" id="nvDemoAscBtn">1 → N</button>
+                    <button type="button" class="nv-demo-order-btn is-active" id="nvDemoDescBtn">Trás p/ frente</button>
+                  </div>
+                </div>
+                <div style="font-size:0.75rem;color:rgba(255,255,255,0.52)">Teste agora: clique em Pagar na parcela 11/11 ou inverta a ordem</div>
+                <div class="nv-demo-inst-list" id="nvDemoInstList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SHOWCASE C: FINANÇAS EM FAMÍLIA ===== -->
+    <section class="nv-section" id="familia">
+      <div class="nv-container">
+        <div class="nv-showcase">
+          <div class="nv-reveal">
+            <span class="nv-cat-pill violet"><i class="fa-solid fa-people-roof"></i>Modo Família</span>
+            <h2 class="nv-h2">Organize as finanças da casa em conjunto</h2>
+            <p class="nv-lead">Convide parceiro(a) ou familiares com um código único. Controle permissões entre Titular, Administrador e Membro e filtre lançamentos por pessoa no histórico.</p>
+
+            <div class="nv-feature-chips">
+              <span class="nv-feature-chip"><i class="fa-solid fa-key" style="color:#c4b5fd"></i>Código de convite</span>
+              <span class="nv-feature-chip"><i class="fa-solid fa-user-shield" style="color:#60a5fa"></i>Papéis Owner / Admin</span>
+              <span class="nv-feature-chip"><i class="fa-solid fa-filter" style="color:#4ade80"></i>Filtro por membro</span>
+            </div>
+          </div>
+
+          <div class="nv-showcase-visual nv-reveal" data-reveal-delay="120">
+            <div class="nv-visual-frame theme-violet">
+              <div class="nv-visual-frame-bar">
+                <div class="nv-theme-preview-tabs" role="tablist" aria-label="Telas reais do MyFinance">
+                  <button type="button" class="nv-theme-preview-btn is-active" data-family-view="family">Gestão da Família</button>
+                  <button type="button" class="nv-theme-preview-btn" data-family-view="indicators">Indicadores 3D</button>
+                  <button type="button" class="nv-theme-preview-btn" data-family-view="light">Dashboard Claro</button>
+                  <button type="button" class="nv-theme-preview-btn" data-family-view="dark">Dashboard Escuro</button>
+                </div>
+              </div>
+              <div class="nv-real-shot-wrap">
+                <img
+                  id="nvFamilyShotImg"
+                  src="assets/screenshots/family-dark.png"
+                  alt="Tela real de Família no MyFinance com papéis e código de convite"
+                  loading="lazy"
+                  data-lightbox-img
+                />
+                <span class="nv-shot-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i>Ampliar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 2-COLUMN DEEP-DIVE CARDS (NOVAWALLET STYLE) ===== -->
+    <section class="nv-section" id="modulos">
+      <div class="nv-container">
+        <div class="nv-section-head nv-reveal">
+          <span class="nv-cat-pill violet"><i class="fa-solid fa-layer-group"></i>Novos módulos integrados</span>
+          <h2 class="nv-h2">Controle completo de cartões, orçamentos e receitas</h2>
+          <p class="nv-lead">Ferramentas de planejamento construídas para eliminar surpresas na fatura e dar previsibilidade real para o mês inteiro.</p>
+        </div>
+
+        <div class="nv-deep-grid">
+          <!-- Left Deep-Dive: Cartões de Crédito & Página Dedicada de Fatura -->
+          <article class="nv-deep-card theme-indigo nv-reveal">
+            <div class="nv-deep-top">
+              <div class="nv-deep-head">
+                <span class="nv-cat-pill rose"><i class="fa-regular fa-credit-card"></i>Cartões &amp; Faturas</span>
+                <div class="nv-theme-preview-tabs" role="tablist" aria-label="Alternar tela de cartões">
+                  <button type="button" class="nv-theme-preview-btn is-active" data-cards-deep-tab="detail">Página da Fatura</button>
+                  <button type="button" class="nv-theme-preview-btn" data-cards-deep-tab="grid">Meus Cartões</button>
+                </div>
+              </div>
+              <h3 class="nv-deep-title" id="nvCardsDeepTitle">Cartões compactos e página dedicada para cada fatura</h3>
+              <p class="nv-deep-desc" id="nvCardsDeepDesc">
+                Clique em qualquer cartão para abrir sua fatura completa com linha do tempo de 6 meses, transações agrupadas por dia, gastos por categoria e pagamento computado automaticamente ao sincronizar.
+              </p>
+              <div class="nv-mini-tags">
+                <span class="nv-mini-tag">Página por cartão</span>
+                <span class="nv-mini-tag">Pagamento automático</span>
+                <span class="nv-mini-tag">Parcelas 1x–48x</span>
+              </div>
+            </div>
+
+            <div class="nv-deep-shot">
+              <div class="nv-real-shot-wrap">
+                <div class="nv-window-bar">
+                  <div class="nv-window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <span class="nv-window-url" id="nvCardsDeepUrl">myfinance.app/card-detail</span>
+                  <span style="width:32px" aria-hidden="true"></span>
+                </div>
+                <img
+                  id="nvCardsDeepImg"
+                  src="assets/screenshots/card-detail-dark.png?v=42"
+                  alt="Página dedicada de Fatura do Cartão com linha do tempo, transações e categorias no MyFinance"
+                  loading="lazy"
+                  data-lightbox-img
+                />
+                <span class="nv-shot-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i>Ampliar</span>
+              </div>
+            </div>
+
+            <div class="nv-deep-foot">
+              <a href="cards.html" class="nv-text-link">
+                <span>Explorar Cartões &amp; Faturas</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </a>
+            </div>
+          </article>
+
+          <!-- Right Deep-Dive: Pendentes, Orçamentos & Receitas -->
+          <article class="nv-deep-card theme-emerald nv-reveal" data-reveal-delay="100">
+            <div class="nv-deep-top">
+              <div class="nv-deep-head">
+                <span class="nv-cat-pill green"><i class="fa-solid fa-bullseye"></i>Planejamento &amp; Fluxo</span>
+                <div class="nv-theme-preview-tabs" role="tablist" aria-label="Alternar tela de planejamento">
+                  <button type="button" class="nv-theme-preview-btn is-active" data-deep-tab="pending">Pendentes</button>
+                  <button type="button" class="nv-theme-preview-btn" data-deep-tab="budgets">Orçamentos</button>
+                  <button type="button" class="nv-theme-preview-btn" data-deep-tab="statement">Extrato CDI</button>
+                </div>
+              </div>
+              <h3 class="nv-deep-title" id="nvDeepRightTitle">Aprovação de lançamentos bancários em 1 clique</h3>
+              <p class="nv-deep-desc" id="nvDeepRightDesc">
+                Movimentações importadas do seu banco chegam direto nos lançamentos. Quando alguma vem sem categoria, ela aguarda sua aprovação com ícone do banco e aviso na barra superior — mantendo seus relatórios sempre organizados.
+              </p>
+              <div class="nv-mini-tags">
+                <span class="nv-mini-tag">Notificação imediata</span>
+                <span class="nv-mini-tag">Orçamentos 80% / 100%</span>
+                <span class="nv-mini-tag">Extrato CSV</span>
+              </div>
+            </div>
+
+            <div class="nv-deep-shot">
+              <div class="nv-real-shot-wrap">
+                <div class="nv-window-bar">
+                  <div class="nv-window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <span class="nv-window-url" id="nvDeepRightUrl">myfinance.app/transactions</span>
+                  <span style="width:32px" aria-hidden="true"></span>
+                </div>
+                <img
+                  id="nvDeepRightImg"
+                  src="assets/screenshots/transactions-pending-dark.png?v=42"
+                  alt="Tela real de Lançamentos com aprovação rápida de transações bancárias sem categoria no MyFinance"
+                  loading="lazy"
+                  data-lightbox-img
+                />
+                <span class="nv-shot-zoom-badge"><i class="fa-solid fa-magnifying-glass-plus"></i>Ampliar</span>
+              </div>
+            </div>
+
+            <div class="nv-deep-foot">
+              <a href="transactions.html" class="nv-text-link" id="nvDeepRightLink">
+                <span>Abrir Lançamentos</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SECURITY SPOTLIGHT ===== -->
+    <section class="nv-section" id="seguranca">
+      <div class="nv-container">
+        <div class="nv-security-wrap nv-reveal">
+          <div class="nv-shield-center" aria-hidden="true">
+            <div class="nv-shield-ring"></div>
+            <div class="nv-shield-ring r2"></div>
+            <div class="nv-shield-core">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+          </div>
+
+          <h2 class="nv-h2" style="max-width:740px;margin:0 auto 14px">
+            Seu controle financeiro fica <span class="nv-inline-safe">SEGURO</span> do início ao fim
+          </h2>
+          <p class="nv-lead" style="max-width:600px;margin:0 auto">
+            Feito para manter suas informações seguras, com total transparência sobre seus dados pessoais, conforme a LGPD.
+          </p>
+
+          <div class="nv-security-grid">
+            <article class="nv-bento-card">
+              <div>
+                <span class="nv-bento-icon"><i class="fa-solid fa-lock"></i></span>
+                <h3>Sua senha sempre protegida</h3>
+                <p>Ninguém consegue ver a sua senha, nem a nossa equipe. Os links de confirmação e de troca de senha também são protegidos.</p>
+              </div>
+            </article>
+
+            <article class="nv-bento-card">
+              <div>
+                <span class="nv-bento-icon"><i class="fa-solid fa-shield-virus"></i></span>
+                <h3>Proteção contra ataques comuns</h3>
+                <p>Bloqueamos tentativas repetidas de acesso e conferimos tudo o que é enviado, para evitar invasões e golpes.</p>
+              </div>
+            </article>
+
+            <article class="nv-bento-card">
+              <div>
+                <span class="nv-bento-icon"><i class="fa-solid fa-user-lock"></i></span>
+                <h3>Isolamento estrito por família</h3>
+                <p>Cada família vê apenas as próprias informações. Nenhum dado é misturado com o de outras contas.</p>
+              </div>
+            </article>
+
+            <article class="nv-bento-card">
+              <div>
+                <span class="nv-bento-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+                <h3>Conformidade LGPD e exclusão livre</h3>
+                <p>Você pode exportar seu histórico em CSV e excluir sua conta a qualquer momento, com total clareza na nossa <a href="privacidade.html" style="color:#60a5fa;text-decoration:underline">Política de Privacidade</a>.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ACCORDION ===== -->
+    <section class="nv-section" id="faq">
+      <div class="nv-container">
+        <div class="nv-section-head nv-reveal">
+          <span class="nv-cat-pill green"><i class="fa-solid fa-circle-question"></i>Dúvidas frequentes</span>
+          <h2 class="nv-h2">Perguntas frequentes</h2>
+        </div>
+
+        <div class="nv-faq-box nv-reveal" data-reveal-delay="80">
+          <div class="nv-faq-item is-open">
+            <button type="button" class="nv-faq-q" aria-expanded="true">
+              <span>O MyFinance é gratuito? Preciso conectar minha conta bancária?</span>
+              <span class="nv-faq-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="nv-faq-a">
+              <div class="nv-faq-a-inner">
+                <p>Sim, o uso é 100% gratuito e conectar seus bancos pelo Open Finance é totalmente opcional. Se você conectar, o acesso é somente leitura — suas senhas bancárias nunca passam pelo MyFinance — e você escolhe quais bancos entram no seu saldo. Se preferir, pode usar lançamentos manuais ou importar extratos CSV.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nv-faq-item">
+            <button type="button" class="nv-faq-q" aria-expanded="false">
+              <span>Como funciona o pagamento de parcelas de trás para frente?</span>
+              <span class="nv-faq-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="nv-faq-a">
+              <div class="nv-faq-a-inner">
+                <p>Em qualquer conta parcelada, clique em <strong>Parcelas</strong> para ver a lista completa (1 até N), alterne a ordenação para <strong>Trás p/ frente</strong> e pague a última parcela (ou qualquer parcela específica), podendo inclusive ajustar o valor caso tenha recebido desconto por antecipação.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nv-faq-item">
+            <button type="button" class="nv-faq-q" aria-expanded="false">
+              <span>Posso usar no celular como aplicativo?</span>
+              <span class="nv-faq-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="nv-faq-a">
+              <div class="nv-faq-a-inner">
+                <p>Sim! O MyFinance funciona como aplicativo no celular. Basta abrir pelo navegador do celular e escolher "Adicionar à tela inicial" para usar em tela cheia com navegação inferior própria.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nv-faq-item">
+            <button type="button" class="nv-faq-q" aria-expanded="false">
+              <span>Como funciona o compartilhamento com a família?</span>
+              <span class="nv-faq-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="nv-faq-a">
+              <div class="nv-faq-a-inner">
+                <p>Ao criar sua conta, você gera um código de convite na área de Família. Quem se cadastrar usando esse código entra no mesmo espaço financeiro compartilhado, com papéis de Proprietário, Administrador ou Membro.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nv-faq-item">
+            <button type="button" class="nv-faq-q" aria-expanded="false">
+              <span>Onde posso consultar os Termos de Uso e a Política de Privacidade?</span>
+              <span class="nv-faq-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="nv-faq-a">
+              <div class="nv-faq-a-inner">
+                <p>Ambos os documentos possuem páginas dedicadas e sempre acessíveis: <a href="termos.html" style="color:#60a5fa;text-decoration:underline">Termos de Uso</a> e <a href="privacidade.html" style="color:#60a5fa;text-decoration:underline">Política de Privacidade (LGPD)</a>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 3-COLUMN QUICK-START & RESOURCE CARDS ===== -->
+    <section class="nv-section" id="guias">
+      <div class="nv-container">
+        <div class="nv-section-head nv-reveal">
+          <span class="nv-cat-pill cyan"><i class="fa-solid fa-compass"></i>Comece com clareza</span>
+          <h2 class="nv-h2">Guias e recursos essenciais</h2>
+          <p class="nv-lead">Tudo o que você precisa para configurar sua organização financeira pessoal ou familiar em poucos minutos.</p>
+        </div>
+
+        <div class="nv-resources-grid">
+          <article class="nv-resource-card nv-reveal">
+            <div class="nv-resource-step nv-mono">01 · INÍCIO RÁPIDO</div>
+            <span class="nv-bento-icon"><i class="fa-solid fa-rocket"></i></span>
+            <h3>Comece em menos de 60 segundos</h3>
+            <p>Crie sua conta gratuita, cadastre suas principais receitas recorrentes ou importe seu extrato CSV bancário sem duplicatas.</p>
+            <a href="register.html" class="nv-text-link">
+              <span>Criar conta gratuita</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </article>
+
+          <article class="nv-resource-card nv-reveal" data-reveal-delay="80">
+            <div class="nv-resource-step nv-mono">02 · APLICATIVO</div>
+            <span class="nv-bento-icon"><i class="fa-solid fa-mobile-screen-button"></i></span>
+            <h3>Instale no celular ou desktop</h3>
+            <p>Use o MyFinance em tela cheia como aplicativo nativo no Android, iOS ou navegador desktop — com modo escuro e privacidade.</p>
+            <a href="dashboard.html" class="nv-text-link">
+              <span data-dashboard-cta-label>Abrir aplicativo web</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </article>
+
+          <article class="nv-resource-card nv-reveal" data-reveal-delay="160">
+            <div class="nv-resource-step nv-mono">03 · TRANSPARÊNCIA</div>
+            <span class="nv-bento-icon"><i class="fa-solid fa-file-shield"></i></span>
+            <h3>Privacidade, LGPD e Termos</h3>
+            <p>Consulte nossa Política de Privacidade detalhada em 12 seções e os Termos de Uso claros sobre controle e exclusão de dados.</p>
+            <div class="nv-resource-links">
+              <a href="privacidade.html" class="nv-text-link">
+                <span>Política LGPD</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </a>
+              <a href="termos.html" class="nv-text-link">
+                <span>Termos de Uso</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ECOSYSTEM / MODULES PILL CLOUD (NOVAWALLET STYLE) ===== -->
+    <section class="nv-section" id="ecossistema">
+      <div class="nv-container">
+        <div class="nv-ecosystem-box nv-reveal">
+          <span class="nv-cat-pill green"><i class="fa-solid fa-cubes"></i>Ecossistema completo</span>
+          <h2 class="nv-h2">18+ recursos integrados em uma só conta</h2>
+          <p class="nv-lead" style="max-width:600px;margin:0 auto">
+            Sem módulos bloqueados nem planos pagos escondidos — todos os recursos abaixo funcionam conectados desde o primeiro acesso.
+          </p>
+
+          <div class="nv-pill-cloud" aria-label="Lista de módulos e recursos do MyFinance">
+            <span class="nv-eco-pill"><i class="fa-solid fa-building-columns" style="color:#f43f5e"></i>Open Finance Brasil</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-sliders" style="color:#22c55e"></i>Seleção de bancos no saldo</span>
+            <span class="nv-eco-pill"><i class="fa-regular fa-credit-card" style="color:#f43f5e"></i>Página dedicada por cartão</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-circle-check" style="color:#22c55e"></i>Faturas pagas automaticamente</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-bell" style="color:#fbbf24"></i>Aprovação de categoria</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-gauge-high" style="color:#60a5fa"></i>Painel completo</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-arrow-down-9-1" style="color:#fcd34d"></i>Parcelas de trás p/ frente</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-piggy-bank" style="color:#38bdf8"></i>Caixinhas com rendimento</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-receipt" style="color:#4ade80"></i>Extrato com Saldo</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-repeat" style="color:#4ade80"></i>Receitas Recorrentes</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-bullseye" style="color:#fbbf24"></i>Orçamentos 80% / 100%</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-file-import" style="color:#60a5fa"></i>Importação e Exportação CSV</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-scale-balanced" style="color:#c084fc"></i>Comparação Avançada</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-people-roof" style="color:#a78bfa"></i>Modo Família</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-eye-slash" style="color:#94a3b8"></i>Modo Privacidade</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-circle-half-stroke" style="color:#e2e8f0"></i>Escuro Obsidian &amp; Claro</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-mobile-screen" style="color:#38bdf8"></i>Instalável no celular</span>
+            <span class="nv-eco-pill"><i class="fa-solid fa-shield-halved" style="color:#4ade80"></i>Conformidade LGPD</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FINAL CTA BANNER ===== -->
+    <section class="nv-section">
+      <div class="nv-container">
+        <div class="nv-final-cta nv-reveal">
+          <h2 class="nv-h2">Pronto para ter clareza real sobre seu dinheiro?</h2>
+          <p class="nv-lead" style="max-width:560px;margin:0 auto 28px">
+            Crie sua conta em menos de 1 minuto ou entre direto no seu Dashboard para acompanhar o mês.
+          </p>
+          <div class="nv-hero-cta" style="margin-bottom:0">
+            <a href="register.html" class="nv-btn nv-btn-primary nv-btn-lg">
+              <i class="fa-solid fa-user-plus"></i>
+              <span>Registrar-se gratuitamente</span>
+            </a>
+            <a href="dashboard.html" class="nv-btn nv-btn-glass nv-btn-lg">
+              <i class="fa-solid fa-gauge-high"></i>
+              <span data-dashboard-cta-label>Ir para o Dashboard</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== STRUCTURED FOOTER ===== -->
+  <footer class="nv-footer">
+    <div class="nv-container">
+      <div class="nv-footer-grid">
+        <div>
+          <a href="#topo" class="nv-brand" aria-label="MyFinance">
+            <svg class="nv-brand-mark" viewBox="11 11 42 42" width="26" height="26" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="mf-landing-ftr-core" x1="24" y1="40" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#f43f5e" />
+                  <stop offset="100%" stop-color="#22c55e" />
+                </linearGradient>
+              </defs>
+              <path d="M11 26Q11 24 13 24H17Q19 24 19 26V43Q19 45 21 45H38Q40 45 40 47V51Q40 53 38 53H18Q11 53 11 46Z" fill="#ffffff" />
+              <path d="M53 38Q53 40 51 40H47Q45 40 45 38V21Q45 19 43 19H26Q24 19 24 17V13Q24 11 26 11H46Q53 11 53 18Z" fill="#ffffff" />
+              <rect x="24" y="24" width="16" height="16" rx="4" fill="url(#mf-landing-ftr-core)" />
+            </svg>
+            <span class="nv-brand-wordmark">MyFinance</span>
           </a>
 
-          <a href="register.html" class="link-item">
-            <i class="fa-solid fa-user-plus"></i>
-            Criar conta
-          </a>
+          <div class="nv-footer-promo">
+            <strong>Instale como aplicativo</strong>
+            Acesse suas finanças no desktop ou celular com tema escuro, modo privacidade e carregamento instantâneo.
+          </div>
+        </div>
+
+        <div class="nv-footer-col">
+          <h4>Produto</h4>
+          <ul>
+            <li><a href="#recursos">Visão geral</a></li>
+            <li><a href="#caixinhas">Caixinhas &amp; CDI</a></li>
+            <li><a href="#parcelas">Parcelas individuais</a></li>
+            <li><a href="#familia">Finanças em família</a></li>
+            <li><a href="#seguranca">Segurança</a></li>
+          </ul>
+        </div>
+
+        <div class="nv-footer-col">
+          <h4>Acesso rápido</h4>
+          <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="login.html">Entrar na conta</a></li>
+            <li><a href="register.html">Registrar-se</a></li>
+            <li><a href="forgot-password.html">Recuperar senha</a></li>
+          </ul>
+        </div>
+
+        <div class="nv-footer-col">
+          <h4>Módulos</h4>
+          <ul>
+            <li><a href="transactions.html">Lançamentos &amp; Receitas</a></li>
+            <li><a href="cards.html">Cartões &amp; Faturas</a></li>
+            <li><a href="contas.html">Contas &amp; Parcelas</a></li>
+            <li><a href="boxes.html">Caixinhas &amp; Extrato</a></li>
+            <li><a href="budgets.html">Orçamentos</a></li>
+            <li><a href="open-finance.html">Open Finance</a></li>
+          </ul>
+        </div>
+
+        <div class="nv-footer-col">
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="termos.html">Termos de Uso</a></li>
+            <li><a href="privacidade.html">Política de Privacidade</a></li>
+            <li><a href="privacidade.html#direitos-lgpd">Direitos LGPD</a></li>
+            <li><a href="#faq">Central de dúvidas</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="nv-footer-bottom">
+        <span>&copy; 2026 MyFinance. Todos os direitos reservados.</span>
+        <div class="nv-footer-legal-links">
+          <a href="termos.html">Termos de Uso</a>
+          <a href="privacidade.html">Política de Privacidade</a>
         </div>
       </div>
     </div>
+  </footer>
+
+  <div class="nv-lightbox" id="nvLightbox" role="dialog" aria-modal="true" aria-label="Visualização ampliada da tela">
+    <div class="nv-lightbox-inner">
+      <button type="button" class="nv-lightbox-close" id="nvLightboxClose">
+        <i class="fa-solid fa-xmark me-1"></i>Fechar
+      </button>
+      <img id="nvLightboxImg" src="" alt="" />
+    </div>
   </div>
 
-  <script src="/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/auth.js"></script>
+  <script src="js/landing.js?v=42"></script>
 </body>
 </html>
-
-

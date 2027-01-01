@@ -1,5 +1,25 @@
 let boxesCache = [];
 let investmentPreviewBaseValue = 0;
+
+const ALLOWED_INVESTMENT_TYPES = new Set([
+  "none",
+  "cdb_cdi",
+  "lci_lca",
+  "tesouro_selic",
+  "poupanca",
+  "prefixado",
+  "ipca_plus",
+  "renda_variavel",
+]);
+const BENCHMARK_LINKED_TYPES = new Set(["cdb_cdi", "lci_lca", "tesouro_selic", "poupanca"]);
+const ALWAYS_IR_EXEMPT_TYPES = new Set(["lci_lca", "poupanca"]);
+const LIQUIDITY_LABELS = {
+  daily: "Liquidez diária",
+  d1: "Resgate em D+1",
+  d30: "Carência / D+30",
+  maturity: "No vencimento",
+};
+
 const marketCdiState = {
   annualRatePercent: 0,
   dailyRatePercent: 0,
@@ -63,10 +83,8 @@ function todayYmd() {
 
 function formatDateBR(value) {
   if (!value) return "-";
-
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-
   return date.toLocaleDateString("pt-BR");
 }
 
@@ -92,7 +110,7 @@ function toBoolean(value, fallback = false) {
 }
 
 function getApiBaseUrl() {
-  return String(window.__API_URL__ || "").trim();
+  return String(window.__API_URL__ || "/api").trim().replace(/\/+$/, "");
 }
 
 function getStoredToken() {
@@ -113,7 +131,6 @@ function updateManualCdiFieldState() {
   const autoCdiInput = getEl("boxAutoCdi");
   const cdiInput = getEl("boxCdiAnnualRate");
   if (!autoCdiInput || !cdiInput) return;
-
   cdiInput.disabled = !!autoCdiInput.checked;
 }
 
@@ -197,8 +214,19 @@ function monthlyToAnnualPercent(monthlyRatePercent) {
   return round2((Math.pow(1 + monthly / 100, 12) - 1) * 100);
 }
 
+function mapLegacyType(typeRaw) {
+  const val = String(typeRaw || "none").trim().toLowerCase();
+  if (ALLOWED_INVESTMENT_TYPES.has(val)) return val;
+  if (val === "cdi") return "cdb_cdi";
+  if (val === "selic") return "tesouro_selic";
+  if (val === "ipca") return "ipca_plus";
+  if (val === "fixed") return "prefixado";
+  if (val === "custom") return "renda_variavel";
+  return "none";
+}
+
 function normalizeInvestment(raw = {}) {
-  const typeRaw = String(raw.investmentType || "none").trim().toLowerCase();
+  let investmentType = mapLegacyType(raw.investmentType);
   const autoCdi = toBoolean(raw.autoCdi, true);
 
   let cdiAnnualRate = Math.max(
@@ -210,10 +238,11 @@ function normalizeInvestment(raw = {}) {
     round2(toNumber(raw.cdiPercentage ?? raw.yieldPercentage, 100)),
     0
   );
+  if (cdiPercentage <= 0 && ["cdb_cdi", "lci_lca"].includes(investmentType)) {
+    cdiPercentage = 100;
+  }
 
-  if (cdiPercentage <= 0) cdiPercentage = 100;
-
-  if (cdiAnnualRate <= 0) {
+  if (cdiAnnualRate <= 0 && ["cdb_cdi", "lci_lca"].includes(investmentType)) {
     const monthlyFromLegacy = Math.max(round2(toNumber(raw.yieldMonthlyRate, 0)), 0);
     if (monthlyFromLegacy > 0) {
       const effectiveAnnual = monthlyToAnnualPercent(monthlyFromLegacy);
@@ -223,49 +252,74 @@ function normalizeInvestment(raw = {}) {
     }
   }
 
-  const hasYieldData = cdiAnnualRate > 0 || toNumber(raw.yieldMonthlyRate, 0) > 0;
-  const hasCdiSignal =
-    autoCdi ||
-    cdiAnnualRate > 0 ||
-    cdiPercentage > 0 ||
-    toNumber(raw.yieldMonthlyRate, 0) > 0 ||
-    toNumber(raw.benchmarkAnnualRate, 0) > 0;
-
-  let investmentType = "none";
-  if (typeRaw === "cdb_cdi") investmentType = "cdb_cdi";
-  if (["cdi", "custom", "fixed", "selic", "ipca"].includes(typeRaw) && hasYieldData) {
-    investmentType = "cdb_cdi";
-  }
-  if (investmentType === "none" && hasCdiSignal) {
-    investmentType = "cdb_cdi";
-  }
-
-  if (investmentType !== "none" && !hasYieldData && !autoCdi) {
-    investmentType = "none";
-  }
+  const fixedAnnualRate = Math.max(round2(toNumber(raw.fixedAnnualRate, 0)), 0);
+  const ipcaAnnualRate = Math.max(round2(toNumber(raw.ipcaAnnualRate, 4.5)), 0);
+  const spreadAnnualRate = round2(toNumber(raw.spreadAnnualRate, 0));
+  const customAnnualRate = Math.max(round2(toNumber(raw.customAnnualRate, 0)), 0);
+  const liquidityType = LIQUIDITY_LABELS[raw.liquidityType] ? raw.liquidityType : "daily";
+  const irExempt = ALWAYS_IR_EXEMPT_TYPES.has(investmentType)
+    ? true
+    : ["cdb_cdi", "tesouro_selic"].includes(investmentType)
+      ? false
+      : toBoolean(raw.irExempt, false);
 
   if (investmentType === "none") {
     return {
       investmentType: "none",
       cdiAnnualRate: 0,
       cdiPercentage: 0,
+      fixedAnnualRate: 0,
+      ipcaAnnualRate: 0,
+      spreadAnnualRate: 0,
+      customAnnualRate: 0,
+      liquidityType: "daily",
+      irExempt: false,
       autoCdi: false,
     };
   }
 
   return {
-    investmentType: "cdb_cdi",
+    investmentType,
     cdiAnnualRate,
     cdiPercentage,
-    autoCdi,
+    fixedAnnualRate,
+    ipcaAnnualRate,
+    spreadAnnualRate,
+    customAnnualRate,
+    liquidityType,
+    irExempt,
+    autoCdi: BENCHMARK_LINKED_TYPES.has(investmentType) ? autoCdi : false,
   };
 }
 
 function getEffectiveAnnualRate(investment) {
-  if (investment.investmentType !== "cdb_cdi") return 0;
+  const type = investment.investmentType;
+  if (type === "none") return 0;
 
-  const annualRate = Math.max(round2(toNumber(investment.cdiAnnualRate, 0)), 0);
-  return round2(annualRate * (investment.cdiPercentage / 100));
+  if (type === "cdb_cdi" || type === "lci_lca") {
+    const annualRate = Math.max(round2(toNumber(investment.cdiAnnualRate, 0)), 0);
+    return round2(annualRate * (investment.cdiPercentage / 100));
+  }
+  if (type === "tesouro_selic") {
+    return Math.max(round2(toNumber(investment.cdiAnnualRate, 0) + toNumber(investment.spreadAnnualRate, 0)), 0);
+  }
+  if (type === "poupanca") {
+    const refRate = Math.max(toNumber(investment.cdiAnnualRate, 0), 0);
+    if (refRate <= 0) return 0;
+    return refRate > 8.5 ? round2((Math.pow(1 + 0.005, 12) - 1) * 100) : round2(refRate * 0.7);
+  }
+  if (type === "prefixado") {
+    return Math.max(round2(toNumber(investment.fixedAnnualRate, 0)), 0);
+  }
+  if (type === "ipca_plus") {
+    const ipca = Math.max(toNumber(investment.ipcaAnnualRate, 0), 0) / 100;
+    const real = Math.max(toNumber(investment.fixedAnnualRate, 0), 0) / 100;
+    return round2(((1 + ipca) * (1 + real) - 1) * 100);
+  }
+  if (type === "renda_variavel") {
+    return Math.max(round2(toNumber(investment.customAnnualRate, 0)), 0);
+  }
+  return 0;
 }
 
 function getEstimatedDailyYield(currentValue, effectiveAnnualRate) {
@@ -275,16 +329,25 @@ function getEstimatedDailyYield(currentValue, effectiveAnnualRate) {
 }
 
 function getInvestmentDisplayName(box, investment) {
-  if (investment.investmentType === "cdb_cdi") {
-    return `CDB (${percentBR(investment.cdiPercentage)} do CDI)`;
-  }
-
   if (box?.investmentDisplayName) return box.investmentDisplayName;
-  return "Sem rendimento";
-}
-
-function getInvestmentPillClass(investmentType) {
-  return investmentType === "none" ? "none" : "active";
+  switch (investment.investmentType) {
+    case "cdb_cdi":
+      return `CDB (${percentBR(investment.cdiPercentage)} CDI)`;
+    case "lci_lca":
+      return `LCI/LCA (${percentBR(investment.cdiPercentage)} CDI)`;
+    case "tesouro_selic":
+      return "Tesouro Selic";
+    case "poupanca":
+      return "Poupança";
+    case "prefixado":
+      return `Prefixado (${percentBR(investment.fixedAnnualRate)})`;
+    case "ipca_plus":
+      return `IPCA + ${percentBR(investment.fixedAnnualRate)}`;
+    case "renda_variavel":
+      return "Renda Variável";
+    default:
+      return "Sem rendimento";
+  }
 }
 
 function getFormAutoCdiEnabled() {
@@ -322,29 +385,28 @@ function pickPositive(primary, fallback = 0) {
 function buildBoxUpdatePayload(box, overrides = {}) {
   const current = box && typeof box === "object" ? box : {};
   const investment = normalizeInvestment(current);
-  const isCdb = investment.investmentType === "cdb_cdi";
+  const isYieldActive = investment.investmentType !== "none";
 
   const payload = {
     name: String(current.name || "").trim() || "Caixinha",
     isEmergency: !!current.isEmergency,
     goalAmount: Math.max(round2(toNumber(current.goalAmount, 0)), 0),
-    investmentType: isCdb ? "cdb_cdi" : "none",
-    autoCdi: isCdb ? !!investment.autoCdi : false,
-    autoYieldToWallet: isCdb ? toBoolean(current.autoYieldToWallet, true) : false,
-    cdiAnnualRate: 0,
-    cdiPercentage: 0,
+    investmentType: investment.investmentType,
+    autoCdi: isYieldActive && BENCHMARK_LINKED_TYPES.has(investment.investmentType) ? !!investment.autoCdi : false,
+    autoYieldToWallet: isYieldActive ? toBoolean(current.autoYieldToWallet, true) : false,
+    cdiAnnualRate: BENCHMARK_LINKED_TYPES.has(investment.investmentType)
+      ? pickPositive(current.cdiAnnualRate, investment.cdiAnnualRate)
+      : 0,
+    cdiPercentage: ["cdb_cdi", "lci_lca"].includes(investment.investmentType)
+      ? Math.max(round2(toNumber(current.cdiPercentage, investment.cdiPercentage)), 0)
+      : 0,
+    fixedAnnualRate: investment.fixedAnnualRate,
+    ipcaAnnualRate: investment.ipcaAnnualRate,
+    spreadAnnualRate: investment.spreadAnnualRate,
+    customAnnualRate: investment.customAnnualRate,
+    liquidityType: investment.liquidityType,
+    irExempt: investment.irExempt,
   };
-
-  if (isCdb) {
-    payload.cdiAnnualRate = pickPositive(current.cdiAnnualRate, investment.cdiAnnualRate);
-    payload.cdiPercentage = Math.max(round2(toNumber(current.cdiPercentage, investment.cdiPercentage)), 0);
-
-    if (payload.cdiPercentage <= 0) payload.cdiPercentage = 100;
-
-    if (!payload.autoCdi && payload.cdiAnnualRate <= 0) {
-      throw new Error("Não foi possível atualizar por configuração incompleta. Abra em Editar.");
-    }
-  }
 
   return {
     ...payload,
@@ -358,16 +420,12 @@ async function toggleBoxAutoYieldToWallet(boxId, enabled, inputEl = null) {
 
   const previousValue = toBoolean(box.autoYieldToWallet, true);
   const nextValue = !!enabled;
-
   if (previousValue === nextValue) return;
 
   if (inputEl) inputEl.disabled = true;
 
   try {
-    const payload = buildBoxUpdatePayload(box, {
-      autoYieldToWallet: nextValue,
-    });
-
+    const payload = buildBoxUpdatePayload(box, { autoYieldToWallet: nextValue });
     const updated = await apiFetch(`/boxes/${boxId}`, "PUT", payload);
 
     if (updated && typeof updated === "object") {
@@ -382,11 +440,7 @@ async function toggleBoxAutoYieldToWallet(boxId, enabled, inputEl = null) {
     showAlert("Configuração de rendimento atualizada", "success", "check-circle");
   } catch (err) {
     if (inputEl) inputEl.checked = previousValue;
-    if (!/configuração incompleta/i.test(String(err?.message || ""))) {
-      console.error(err);
-      return;
-    }
-    showAlert(err.message, "warning", "triangle-exclamation");
+    showAlert(err.message || "Erro ao atualizar caixinha", "warning", "triangle-exclamation");
   } finally {
     if (inputEl && document.body.contains(inputEl)) {
       inputEl.disabled = false;
@@ -395,9 +449,20 @@ async function toggleBoxAutoYieldToWallet(boxId, enabled, inputEl = null) {
 }
 
 async function fetchBoxes() {
-  const data = await apiFetch("/boxes");
-  boxesCache = Array.isArray(data) ? data : [];
-  renderBoxes();
+  const skel = window.MFSkeleton;
+  const grid = getEl("boxesGrid");
+  const empty = getEl("emptyBoxes");
+  if (skel && grid && !boxesCache.length) {
+    empty?.classList.add("d-none");
+    skel.cards(grid, { count: 3, colClass: "col-12 col-md-6 col-xl-4", lines: 4 });
+  }
+  try {
+    const data = await apiFetch("/boxes");
+    boxesCache = Array.isArray(data) ? data : [];
+    renderBoxes();
+  } finally {
+    skel?.clearBusy(grid);
+  }
 }
 
 function renderBoxes() {
@@ -420,6 +485,8 @@ function renderBoxes() {
   boxesCache.forEach((box) => {
     const isEmergency = !!box.isEmergency;
     const investment = normalizeInvestment(box);
+    const hasYield = investment.investmentType !== "none";
+    const isTaxExempt = !!box.isTaxExempt || investment.irExempt;
 
     const investmentName = getInvestmentDisplayName(box, investment);
     const fallbackCdiAnnualRate =
@@ -432,31 +499,23 @@ function renderBoxes() {
       box.effectiveAnnualRate,
       getEffectiveAnnualRate({ ...investment, cdiAnnualRate })
     );
-    const cdiPercentage = toNumber(box.cdiPercentage, investment.cdiPercentage);
 
     const dailyGrossYield = toNumber(
       box.estimatedDailyGrossYield ?? box.dailyGrossYield,
       getEstimatedDailyYield(box.currentValue, effectiveAnnualRate)
     );
-
     const dailyNetYield = toNumber(
       box.estimatedDailyNetYield ?? box.dailyLiquidity,
-      dailyGrossYield
+      isTaxExempt ? dailyGrossYield : round2(dailyGrossYield * 0.775)
     );
     const principalValue = Math.max(toNumber(box.principalValue, box.currentValue), 0);
     const netCurrentValue = Math.max(toNumber(box.netCurrentValue, box.currentValue), 0);
     const totalGrossYield = Math.max(
-      toNumber(
-        box.grossProfit,
-        round2(toNumber(box.currentValue, 0) - principalValue)
-      ),
+      toNumber(box.grossProfit, round2(toNumber(box.currentValue, 0) - principalValue)),
       0
     );
     const totalNetYield = Math.max(
-      toNumber(
-        box.netProfit,
-        round2(netCurrentValue - principalValue)
-      ),
+      toNumber(box.netProfit, round2(netCurrentValue - principalValue)),
       0
     );
     const holdingDays = Math.max(toNumber(box.holdingDays, 0), 0);
@@ -470,56 +529,198 @@ function renderBoxes() {
       ? Math.max(round2(toNumber(box.goalRemainingValue, goalAmount - box.currentValue)), 0)
       : 0;
     const goalReached = goalHasTarget && goalProgressPercent >= 100;
-    const canToggleAutoYield = investment.investmentType === "cdb_cdi";
-    const autoYieldToWalletEnabled = canToggleAutoYield
-      ? toBoolean(box.autoYieldToWallet, true)
-      : false;
-    const autoYieldLabel = !canToggleAutoYield
-      ? "Não aplicável"
-      : autoYieldToWalletEnabled
-        ? "Ativo"
-        : "Desativado";
+    const autoYieldToWalletEnabled = hasYield ? toBoolean(box.autoYieldToWallet, true) : false;
+
+    const safeBoxId = escapeHtml(box._id || "");
+    const safeBoxName = escapeHtml(box.name || "Sem nome");
+    const safeInvestmentName = escapeHtml(investmentName);
+
+    const goalHtml = goalHasTarget
+      ? `
+        <div class="box-goal-progress-wrap mt-3">
+          <div class="box-goal-progress-label">
+            <span>Meta: ${moneyBR(goalAmount)}</span>
+            <span>${percentBR(goalProgressPercent)}</span>
+          </div>
+          <div class="progress box-goal-progress" role="progressbar" aria-valuenow="${goalProgressPercent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar ${goalReached ? "bg-success" : ""}" style="width: ${goalProgressPercent}%"></div>
+          </div>
+          <div class="box-goal-progress-note">
+            ${goalReached ? "Meta atingida!" : `Faltam ${moneyBR(goalRemainingValue)}`}
+          </div>
+        </div>
+      `
+      : "";
+
+    const quickActionsHtml = `
+      <div class="mf-box-quick-actions">
+        <button type="button" class="btn btn-sm btn-outline-success mf-box-quick-btn" data-action="deposit" data-id="${safeBoxId}">
+          <i class="fa-solid fa-plus"></i>Depositar
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mf-box-quick-btn" data-action="withdraw" data-id="${safeBoxId}">
+          <i class="fa-solid fa-minus"></i>Retirar
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mf-box-quick-btn" data-action="history" data-id="${safeBoxId}">
+          <i class="fa-solid fa-receipt"></i>Extrato
+        </button>
+      </div>
+    `;
+
+    let yieldSectionHtml = "";
+    if (!hasYield) {
+      yieldSectionHtml = `
+        <div class="mt-3">
+          <div class="text-muted small">Saldo guardado</div>
+          <div class="box-value mf-money-blur">${moneyBR(box.currentValue)}</div>
+        </div>
+
+        ${goalHtml}
+
+        <div class="mf-box-kpi-grid">
+          <div class="mf-box-kpi-cell">
+            <span class="mf-box-kpi-label">Valor aplicado</span>
+            <strong class="mf-box-kpi-val mf-money-blur">${moneyBR(principalValue)}</strong>
+          </div>
+          <div class="mf-box-kpi-cell">
+            <span class="mf-box-kpi-label">Criada em</span>
+            <strong class="mf-box-kpi-val">${applicationDateLabel}</strong>
+          </div>
+        </div>
+
+        ${quickActionsHtml}
+      `;
+    } else {
+      const irRatePercent = Math.round(toNumber(box?.tax?.irRate, isTaxExempt ? 0 : 0.225) * 1000) / 10;
+      const taxPillHtml = isTaxExempt
+        ? '<span class="mf-box-ir-badge">Isento IR</span>'
+        : `<span class="badge text-bg-secondary">IR ${percentBR(irRatePercent)}</span>`;
+
+      const liquidityLabel = LIQUIDITY_LABELS[investment.liquidityType] || "Liquidez diária";
+      let benchmarkExtraRows = "";
+      if (BENCHMARK_LINKED_TYPES.has(investment.investmentType)) {
+        benchmarkExtraRows += `
+          <div class="box-meta-row">
+            <span class="label">Taxa referência (CDI/Selic)</span>
+            <span class="value">${percentBR(cdiAnnualRate)} (${investment.autoCdi ? "Oficial auto" : "Manual"})</span>
+          </div>
+        `;
+      }
+      if (investment.investmentType === "ipca_plus") {
+        benchmarkExtraRows += `
+          <div class="box-meta-row">
+            <span class="label">IPCA considerado</span>
+            <span class="value">${percentBR(investment.ipcaAnnualRate)} + ${percentBR(investment.fixedAnnualRate)}</span>
+          </div>
+        `;
+      }
+
+      yieldSectionHtml = `
+        <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+          <span class="investment-pill active">${safeInvestmentName}</span>
+          ${taxPillHtml}
+        </div>
+
+        <div class="mt-3">
+          <div class="text-muted small">${isTaxExempt ? "Saldo atual" : "Saldo bruto"}</div>
+          <div class="box-value mf-money-blur">${moneyBR(box.currentValue)}</div>
+          ${!isTaxExempt ? `<div class="mf-box-sub-net mf-money-blur">Líquido est.: ${moneyBR(netCurrentValue)}</div>` : ""}
+        </div>
+
+        <div class="mf-box-kpi-grid">
+          <div class="mf-box-kpi-cell">
+            <span class="mf-box-kpi-label">Taxa efetiva anual</span>
+            <strong class="mf-box-kpi-val">${percentBR(effectiveAnnualRate)}</strong>
+          </div>
+          <div class="mf-box-kpi-cell">
+            <span class="mf-box-kpi-label">Rend. diário líq.</span>
+            <strong class="mf-box-kpi-val mf-money-blur ${dailyNetYield > 0 ? "yield-positive" : ""}">${moneyBR(dailyNetYield)}</strong>
+          </div>
+          <div class="mf-box-kpi-cell">
+            <span class="mf-box-kpi-label">Rend. líq. total</span>
+            <strong class="mf-box-kpi-val mf-money-blur ${totalNetYield > 0 ? "yield-positive" : ""}">${moneyBR(totalNetYield)}</strong>
+          </div>
+          <div class="mf-box-kpi-cell">
+            <span class="mf-box-kpi-label">Valor aplicado</span>
+            <strong class="mf-box-kpi-val mf-money-blur">${moneyBR(principalValue)}</strong>
+          </div>
+        </div>
+
+        ${goalHtml}
+
+        ${quickActionsHtml}
+
+        <div class="box-meta mt-3">
+          <div class="box-meta-row box-meta-row-toggle">
+            <span class="label">Lançar rend. na carteira</span>
+            <label class="form-check form-switch box-inline-switch mb-0">
+              <input
+                class="form-check-input js-box-auto-yield-toggle"
+                type="checkbox"
+                data-id="${safeBoxId}"
+                ${autoYieldToWalletEnabled ? "checked" : ""}
+              />
+              <span class="box-inline-switch-text">${autoYieldToWalletEnabled ? "Ativo" : "Off"}</span>
+            </label>
+          </div>
+        </div>
+
+        <details class="mf-box-details">
+          <summary>
+            <span>Detalhes do rendimento</span>
+            <i class="fa-solid fa-chevron-down"></i>
+          </summary>
+          <div class="box-meta mt-2">
+            ${benchmarkExtraRows}
+            <div class="box-meta-row">
+              <span class="label">Diário bruto</span>
+              <span class="value mf-money-blur">${moneyBR(dailyGrossYield)}</span>
+            </div>
+            <div class="box-meta-row">
+              <span class="label">Total bruto</span>
+              <span class="value mf-money-blur">${moneyBR(totalGrossYield)}</span>
+            </div>
+            <div class="box-meta-row">
+              <span class="label">Liquidez</span>
+              <span class="value">${escapeHtml(liquidityLabel)}</span>
+            </div>
+            <div class="box-meta-row">
+              <span class="label">Aplicação</span>
+              <span class="value">${applicationDateLabel} (${holdingDays}d)</span>
+            </div>
+          </div>
+        </details>
+      `;
+    }
 
     const col = document.createElement("div");
-    col.className = "col-12 col-md-6 col-lg-4";
+    col.className = "col-12 col-md-6 col-xl-4";
 
     col.innerHTML = `
       <div class="card box-card shadow-sm h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <div>
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="min-w-0">
               <div class="box-title d-flex align-items-center gap-2">
                 <i class="fa-solid ${isEmergency ? "fa-shield-heart text-warning" : "fa-piggy-bank text-primary"}"></i>
-                <span>${box.name || "Sem nome"}</span>
+                <span class="text-truncate">${safeBoxName}</span>
               </div>
               <div class="text-muted small mt-1">
                 ${isEmergency ? "Reserva de emergência" : "Caixinha"}
               </div>
             </div>
 
-            <div class="dropdown">
-              <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button">
-                Ações
+            <div class="dropdown flex-shrink-0">
+              <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button" aria-label="Mais ações">
+                <i class="fa-solid fa-ellipsis-vertical"></i>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li>
-                  <button class="dropdown-item" data-action="deposit" data-id="${box._id}">
-                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>Depositar
-                  </button>
-                </li>
-                <li>
-                  <button class="dropdown-item" data-action="withdraw" data-id="${box._id}">
-                    <i class="fa-solid fa-circle-minus me-2 text-danger"></i>Retirar
-                  </button>
-                </li>
-                <li><hr class="dropdown-divider"></li>
-                <li>
-                  <button class="dropdown-item" data-action="edit" data-id="${box._id}">
+                  <button class="dropdown-item" data-action="edit" data-id="${safeBoxId}">
                     <i class="fa-solid fa-pen me-2"></i>Editar
                   </button>
                 </li>
                 <li>
-                  <button class="dropdown-item text-danger" data-action="delete" data-id="${box._id}">
+                  <button class="dropdown-item text-danger" data-action="delete" data-id="${safeBoxId}">
                     <i class="fa-solid fa-trash me-2"></i>Excluir
                   </button>
                 </li>
@@ -527,111 +728,7 @@ function renderBoxes() {
             </div>
           </div>
 
-          <div class="mt-3">
-            <div class="text-muted small">Saldo bruto</div>
-            <div class="box-value">${moneyBR(box.currentValue)}</div>
-          </div>
-
-          <div class="box-meta">
-            <div class="box-meta-row">
-              <span class="label">Investimento</span>
-              <span class="investment-pill ${getInvestmentPillClass(investment.investmentType)}">${investmentName}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">CDI anual</span>
-              <span class="value">${investment.investmentType === "cdb_cdi" ? percentBR(cdiAnnualRate) : "-"}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">% do CDI</span>
-              <span class="value">${investment.investmentType === "cdb_cdi" ? percentBR(cdiPercentage) : "-"}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Origem CDI</span>
-              <span class="value">${investment.investmentType === "cdb_cdi" ? (investment.autoCdi ? "Oficial (auto)" : "Manual") : "-"}</span>
-            </div>
-
-            <div class="box-meta-row box-meta-row-toggle ${canToggleAutoYield ? "" : "is-disabled"}">
-              <span class="label">Lançamento na carteira</span>
-              <label class="form-check form-switch box-inline-switch mb-0">
-                <input
-                  class="form-check-input js-box-auto-yield-toggle"
-                  type="checkbox"
-                  data-id="${box._id}"
-                  ${canToggleAutoYield ? "" : "disabled"}
-                  ${autoYieldToWalletEnabled ? "checked" : ""}
-                />
-                <span class="box-inline-switch-text">${autoYieldLabel}</span>
-              </label>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Taxa efetiva anual</span>
-              <span class="value">${investment.investmentType === "cdb_cdi" ? percentBR(effectiveAnnualRate) : "-"}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Rendimento diário bruto</span>
-              <span class="value ${dailyGrossYield > 0 ? "yield-positive" : "yield-neutral"}">${moneyBR(dailyGrossYield)}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Rendimento diário líquido est.</span>
-              <span class="value ${dailyNetYield > 0 ? "yield-positive" : "yield-neutral"}">${moneyBR(dailyNetYield)}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Valor aplicado</span>
-              <span class="value">${moneyBR(principalValue)}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Meta</span>
-              <span class="value ${goalReached ? "yield-positive" : ""}">${goalHasTarget ? moneyBR(goalAmount) : "-"}</span>
-            </div>
-
-            ${goalHasTarget ? `
-              <div class="box-goal-progress-wrap">
-                <div class="box-goal-progress-label">
-                  <span>Progresso</span>
-                  <span>${percentBR(goalProgressPercent)}</span>
-                </div>
-                <div class="progress box-goal-progress" role="progressbar" aria-valuenow="${goalProgressPercent}" aria-valuemin="0" aria-valuemax="100">
-                  <div class="progress-bar ${goalReached ? "bg-success" : ""}" style="width: ${goalProgressPercent}%"></div>
-                </div>
-                <div class="box-goal-progress-note">
-                  ${goalReached ? "Meta atingida" : `Faltam ${moneyBR(goalRemainingValue)}`}
-                </div>
-              </div>
-            ` : ""}
-
-            <div class="box-meta-row">
-              <span class="label">Rendimento total bruto</span>
-              <span class="value ${totalGrossYield > 0 ? "yield-positive" : "yield-neutral"}">${moneyBR(totalGrossYield)}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Rendimento total líquido est.</span>
-              <span class="value ${totalNetYield > 0 ? "yield-positive" : "yield-neutral"}">${moneyBR(totalNetYield)}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Data da aplicação</span>
-              <span class="value">${applicationDateLabel}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Valor líquido estimado</span>
-              <span class="value">${moneyBR(netCurrentValue)}</span>
-            </div>
-
-            <div class="box-meta-row">
-              <span class="label">Prazo acumulado</span>
-              <span class="value">${holdingDays} dia(s)</span>
-            </div>
-          </div>
+          ${yieldSectionHtml}
         </div>
       </div>
     `;
@@ -647,6 +744,7 @@ function renderBoxes() {
 
       if (action === "deposit") openMoveModal(id, "in");
       if (action === "withdraw") openMoveModal(id, "out");
+      if (action === "history") openBoxHistoryModal(id);
       if (action === "edit") openEditModal(id);
       if (action === "delete") openDeleteModal(id);
     });
@@ -669,24 +767,22 @@ function syncApplicationDateFieldState() {
   const initialInput = getEl("boxInitialValue");
 
   const isEditing = String(getEl("boxId")?.value || "").trim().length > 0;
-  if (applicationInput) {
-    applicationInput.disabled = isEditing;
-  }
+  if (applicationInput) applicationInput.disabled = isEditing;
   if (initialInput) {
     initialInput.disabled = isEditing;
     if (isEditing) initialInput.value = "";
   }
-
   if (applicationInput && !isEditing && !applicationInput.value) {
     applicationInput.value = todayYmd();
   }
+  window.MFDatePicker?.sync(applicationInput);
 }
 
 function syncAutoYieldWarning() {
   const warningEl = getEl("boxAutoYieldWarning");
   const investmentType = String(getEl("boxInvestmentType")?.value || "none").toLowerCase();
   const autoYieldEnabled = !!getEl("boxAutoYieldToWallet")?.checked;
-  const shouldShow = investmentType === "cdb_cdi" && autoYieldEnabled;
+  const shouldShow = investmentType !== "none" && autoYieldEnabled;
   if (warningEl) warningEl.classList.toggle("d-none", !shouldShow);
 }
 
@@ -695,21 +791,64 @@ function syncInvestmentFields() {
 
   const cdbWrap = getEl("boxCdbWrap");
   const previewWrap = getEl("boxYieldPreviewWrap");
+  const benchmarkWrap = getEl("boxBenchmarkWrap");
+  const cdiPctWrap = getEl("boxCdiPctWrap");
+  const spreadWrap = getEl("boxSpreadWrap");
+  const ipcaWrap = getEl("boxIpcaWrap");
+  const fixedRateWrap = getEl("boxFixedRateWrap");
+  const customRateWrap = getEl("boxCustomRateWrap");
+  const fixedLabel = getEl("boxFixedAnnualRateLabel");
+  const fixedHelp = getEl("boxFixedAnnualRateHelp");
+  const irExemptInput = getEl("boxIrExempt");
 
-  const isCdb = type === "cdb_cdi";
+  const isActive = type !== "none";
+  const usesBenchmark = BENCHMARK_LINKED_TYPES.has(type);
+  const usesCdiPct = type === "cdb_cdi" || type === "lci_lca";
+  const usesSpread = type === "tesouro_selic";
+  const usesIpca = type === "ipca_plus";
+  const usesFixed = type === "prefixado" || type === "ipca_plus";
+  const usesCustom = type === "renda_variavel";
 
-  if (cdbWrap) cdbWrap.classList.toggle("d-none", !isCdb);
-  if (previewWrap) previewWrap.classList.toggle("d-none", !isCdb);
+  if (cdbWrap) cdbWrap.classList.toggle("d-none", !isActive);
+  if (previewWrap) previewWrap.classList.toggle("d-none", !isActive);
+  if (benchmarkWrap) benchmarkWrap.classList.toggle("d-none", !usesBenchmark);
+  if (cdiPctWrap) cdiPctWrap.classList.toggle("d-none", !usesCdiPct);
+  if (spreadWrap) spreadWrap.classList.toggle("d-none", !usesSpread);
+  if (ipcaWrap) ipcaWrap.classList.toggle("d-none", !usesIpca);
+  if (fixedRateWrap) fixedRateWrap.classList.toggle("d-none", !usesFixed);
+  if (customRateWrap) customRateWrap.classList.toggle("d-none", !usesCustom);
+
+  if (fixedLabel && fixedHelp) {
+    if (type === "ipca_plus") {
+      fixedLabel.textContent = "Taxa real acima do IPCA (% a.a.)";
+      fixedHelp.textContent = "Ex.: 6,20% a.a. somado ao IPCA via composição.";
+    } else {
+      fixedLabel.textContent = "Taxa fixa anual (% a.a.)";
+      fixedHelp.textContent = "Rentabilidade prefixada contratada ao ano.";
+    }
+  }
+
+  if (irExemptInput) {
+    if (ALWAYS_IR_EXEMPT_TYPES.has(type)) {
+      irExemptInput.checked = true;
+      irExemptInput.disabled = true;
+    } else if (type === "cdb_cdi" || type === "tesouro_selic") {
+      irExemptInput.checked = false;
+      irExemptInput.disabled = true;
+    } else {
+      irExemptInput.disabled = false;
+    }
+  }
 
   updateManualCdiFieldState();
   syncApplicationDateFieldState();
 
-  if (isCdb) {
+  if (usesBenchmark) {
     fetchMarketCdiRate().then(() => {
       updateInvestmentPreview();
     });
   } else {
-    setCdiInfoText("CDI oficial sera carregado automaticamente.");
+    setCdiInfoText("CDI oficial será carregado automaticamente.");
   }
 
   syncAutoYieldWarning();
@@ -718,21 +857,39 @@ function syncInvestmentFields() {
 
 function getInvestmentPayloadFromForm() {
   let investmentType = String(getEl("boxInvestmentType")?.value || "none").toLowerCase();
+  if (!ALLOWED_INVESTMENT_TYPES.has(investmentType)) investmentType = "none";
+
   const autoCdi = getFormAutoCdiEnabled();
   const manualCdiAnnualRate = getFormManualCdiAnnualRate();
   const effectiveCdiAnnualRate = getFormEffectiveCdiAnnualRate();
-
-  if (!["none", "cdb_cdi"].includes(investmentType)) {
-    investmentType = "none";
-  }
+  const isActive = investmentType !== "none";
 
   const payload = {
     investmentType,
-    autoCdi: investmentType === "cdb_cdi" ? autoCdi : false,
-    autoYieldToWallet:
-      investmentType === "cdb_cdi" ? getFormAutoYieldToWalletEnabled() : false,
-    cdiAnnualRate: investmentType === "cdb_cdi" ? effectiveCdiAnnualRate : 0,
-    cdiPercentage: Math.max(round2(toNumber(getEl("boxCdiPercentage")?.value, 0)), 0),
+    autoCdi: isActive && BENCHMARK_LINKED_TYPES.has(investmentType) ? autoCdi : false,
+    autoYieldToWallet: isActive ? getFormAutoYieldToWalletEnabled() : false,
+    cdiAnnualRate: BENCHMARK_LINKED_TYPES.has(investmentType) ? effectiveCdiAnnualRate : 0,
+    cdiPercentage: ["cdb_cdi", "lci_lca"].includes(investmentType)
+      ? Math.max(round2(toNumber(getEl("boxCdiPercentage")?.value, 0)), 0)
+      : 0,
+    fixedAnnualRate: ["prefixado", "ipca_plus"].includes(investmentType)
+      ? Math.max(round2(toNumber(getEl("boxFixedAnnualRate")?.value, 0)), 0)
+      : 0,
+    ipcaAnnualRate: investmentType === "ipca_plus"
+      ? Math.max(round2(toNumber(getEl("boxIpcaAnnualRate")?.value, 4.5)), 0)
+      : 0,
+    spreadAnnualRate: investmentType === "tesouro_selic"
+      ? round2(toNumber(getEl("boxSpreadAnnualRate")?.value, 0))
+      : 0,
+    customAnnualRate: investmentType === "renda_variavel"
+      ? Math.max(round2(toNumber(getEl("boxCustomAnnualRate")?.value, 0)), 0)
+      : 0,
+    liquidityType: getEl("boxLiquidityType")?.value || "daily",
+    irExempt: ALWAYS_IR_EXEMPT_TYPES.has(investmentType)
+      ? true
+      : ["cdb_cdi", "tesouro_selic"].includes(investmentType)
+        ? false
+        : Boolean(getEl("boxIrExempt")?.checked),
     manualCdiAnnualRate,
   };
 
@@ -750,12 +907,29 @@ function getInvestmentPayloadFromForm() {
 function validateInvestmentPayload(payload) {
   if (payload.investmentType === "none") return null;
 
-  if (!payload.cdiPercentage || payload.cdiPercentage <= 0) {
-    return "Informe o percentual do CDI";
+  if (["cdb_cdi", "lci_lca"].includes(payload.investmentType)) {
+    if (!payload.cdiPercentage || payload.cdiPercentage <= 0) {
+      return "Informe o percentual do CDI";
+    }
+    if (!payload.autoCdi && (!payload.manualCdiAnnualRate || payload.manualCdiAnnualRate <= 0)) {
+      return "Informe a taxa CDI anual (%) no modo manual";
+    }
+    return null;
   }
 
-  if (!payload.autoCdi && (!payload.manualCdiAnnualRate || payload.manualCdiAnnualRate <= 0)) {
-    return "Informe a taxa CDI anual (%) no modo manual";
+  if (["tesouro_selic", "poupanca"].includes(payload.investmentType)) {
+    if (!payload.autoCdi && (!payload.manualCdiAnnualRate || payload.manualCdiAnnualRate <= 0)) {
+      return "Informe a taxa Selic/CDI anual (%) no modo manual";
+    }
+    return null;
+  }
+
+  if (payload.investmentType === "prefixado" && (!payload.fixedAnnualRate || payload.fixedAnnualRate <= 0)) {
+    return "Informe a taxa prefixada anual (%)";
+  }
+
+  if (payload.investmentType === "ipca_plus" && (!payload.fixedAnnualRate || payload.fixedAnnualRate <= 0)) {
+    return "Informe a taxa real acima do IPCA (%)";
   }
 
   return null;
@@ -763,7 +937,9 @@ function validateInvestmentPayload(payload) {
 
 function updateInvestmentPreview() {
   const previewEl = getEl("boxYieldPreview");
+  const previewNetEl = getEl("boxYieldNetPreview");
   const annualEl = getEl("boxEffectiveAnnualPreview");
+  const taxBadgeEl = getEl("boxTaxRegimeBadge");
 
   if (!previewEl || !annualEl) return;
 
@@ -774,14 +950,21 @@ function updateInvestmentPreview() {
 
   const investment = getInvestmentPayloadFromForm();
   const effectiveAnnual = getEffectiveAnnualRate(investment);
+  const estimatedDailyGross = getEstimatedDailyYield(investmentPreviewBaseValue, effectiveAnnual);
+  const estimatedDailyNet = investment.irExempt
+    ? estimatedDailyGross
+    : round2(estimatedDailyGross * 0.775);
 
-  const estimatedDaily = getEstimatedDailyYield(investmentPreviewBaseValue, effectiveAnnual);
+  previewEl.textContent = moneyBR(estimatedDailyGross);
+  if (previewNetEl) previewNetEl.textContent = moneyBR(estimatedDailyNet);
+  annualEl.textContent = effectiveAnnual > 0 ? percentBR(effectiveAnnual) : percentBR(0);
 
-  previewEl.textContent = moneyBR(estimatedDaily);
-  annualEl.textContent =
-    investment.investmentType === "cdb_cdi" && effectiveAnnual > 0
-      ? percentBR(effectiveAnnual)
-      : percentBR(0);
+  if (taxBadgeEl) {
+    taxBadgeEl.textContent = investment.irExempt ? "Isento de IR" : "IR regressivo (22,5% → 15%)";
+    taxBadgeEl.className = investment.irExempt
+      ? "badge text-bg-success"
+      : "badge text-bg-secondary";
+  }
 }
 
 function resetBoxForm() {
@@ -793,6 +976,7 @@ function resetBoxForm() {
   getEl("boxApplicationDate").value = todayYmd();
   getEl("boxApplicationDate").max = todayYmd();
   getEl("boxApplicationDate").disabled = false;
+  window.MFDatePicker?.sync("boxApplicationDate");
   getEl("boxIsEmergency").checked = false;
 
   getEl("boxInvestmentType").value = "none";
@@ -800,9 +984,15 @@ function resetBoxForm() {
   getEl("boxAutoYieldToWallet").checked = true;
   getEl("boxCdiAnnualRate").value = "";
   getEl("boxCdiPercentage").value = "100";
+  if (getEl("boxSpreadAnnualRate")) getEl("boxSpreadAnnualRate").value = "0.10";
+  if (getEl("boxIpcaAnnualRate")) getEl("boxIpcaAnnualRate").value = "4.50";
+  if (getEl("boxFixedAnnualRate")) getEl("boxFixedAnnualRate").value = "13.00";
+  if (getEl("boxCustomAnnualRate")) getEl("boxCustomAnnualRate").value = "0";
+  if (getEl("boxLiquidityType")) getEl("boxLiquidityType").value = "daily";
+  if (getEl("boxIrExempt")) getEl("boxIrExempt").checked = false;
 
   investmentPreviewBaseValue = 0;
-  setCdiInfoText("CDI oficial sera carregado automaticamente.");
+  setCdiInfoText("CDI oficial será carregado automaticamente.");
   syncInvestmentFields();
 }
 
@@ -835,18 +1025,25 @@ function openEditModal(id) {
   getEl("boxApplicationDate").value = toYmd(box.firstContributionAt || box.createdAt);
   getEl("boxApplicationDate").max = todayYmd();
   getEl("boxApplicationDate").disabled = true;
+  window.MFDatePicker?.sync("boxApplicationDate");
 
   getEl("boxInvestmentType").value = investment.investmentType;
-  getEl("boxAutoCdi").checked = investment.investmentType === "cdb_cdi" ? !!investment.autoCdi : true;
+  getEl("boxAutoCdi").checked = BENCHMARK_LINKED_TYPES.has(investment.investmentType)
+    ? !!investment.autoCdi
+    : true;
   getEl("boxAutoYieldToWallet").checked =
-    investment.investmentType === "cdb_cdi"
-      ? toBoolean(box.autoYieldToWallet, true)
-      : true;
+    investment.investmentType !== "none" ? toBoolean(box.autoYieldToWallet, true) : true;
   getEl("boxCdiAnnualRate").value =
-    investment.investmentType === "cdb_cdi" && !investment.autoCdi && investment.cdiAnnualRate > 0
+    BENCHMARK_LINKED_TYPES.has(investment.investmentType) && !investment.autoCdi && investment.cdiAnnualRate > 0
       ? String(investment.cdiAnnualRate)
       : "";
   getEl("boxCdiPercentage").value = investment.cdiPercentage > 0 ? String(investment.cdiPercentage) : "100";
+  if (getEl("boxSpreadAnnualRate")) getEl("boxSpreadAnnualRate").value = String(investment.spreadAnnualRate || 0);
+  if (getEl("boxIpcaAnnualRate")) getEl("boxIpcaAnnualRate").value = String(investment.ipcaAnnualRate || 4.5);
+  if (getEl("boxFixedAnnualRate")) getEl("boxFixedAnnualRate").value = String(investment.fixedAnnualRate || 0);
+  if (getEl("boxCustomAnnualRate")) getEl("boxCustomAnnualRate").value = String(investment.customAnnualRate || 0);
+  if (getEl("boxLiquidityType")) getEl("boxLiquidityType").value = investment.liquidityType || "daily";
+  if (getEl("boxIrExempt")) getEl("boxIrExempt").checked = !!investment.irExempt;
 
   investmentPreviewBaseValue = Math.max(toNumber(box.currentValue, 0), 0);
 
@@ -854,7 +1051,7 @@ function openEditModal(id) {
     <i class="fa-solid fa-pen text-primary me-2"></i>Editar Caixinha
   `;
 
-  if (investment.investmentType === "cdb_cdi" && investment.autoCdi && investment.cdiAnnualRate > 0) {
+  if (BENCHMARK_LINKED_TYPES.has(investment.investmentType) && investment.autoCdi && investment.cdiAnnualRate > 0) {
     setCdiInfoText(`Taxa atual registrada: ${percentBR(investment.cdiAnnualRate)}`);
   }
 
@@ -923,6 +1120,188 @@ async function saveBox() {
   }
 }
 
+/* ========= Extrato da Caixinha ========= */
+
+let activeBoxHistoryState = {
+  boxName: "Caixinha",
+  allItems: [],
+  filter: "all",
+};
+
+function csvSafeCellBox(val) {
+  const str = String(val ?? "").replace(/"/g, '""');
+  const guarded = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${guarded}"`;
+}
+
+function renderBoxHistoryItems() {
+  const listEl = getEl("boxHistoryList");
+  const emptyEl = getEl("boxHistoryEmpty");
+  if (!listEl) return;
+
+  const filter = activeBoxHistoryState.filter;
+  const filtered = activeBoxHistoryState.allItems.filter((tx) =>
+    filter === "all" ? true : tx.type === filter
+  );
+
+  if (!filtered.length) {
+    listEl.innerHTML = "";
+    if (emptyEl) emptyEl.classList.remove("d-none");
+    return;
+  }
+
+  if (emptyEl) emptyEl.classList.add("d-none");
+
+  const typeMeta = {
+    in: { label: "Depósito", sign: "+", icon: "fa-circle-plus text-success" },
+    out: { label: "Retirada", sign: "-", icon: "fa-circle-minus text-danger" },
+    yield: { label: "Rendimento", sign: "+", icon: "fa-chart-line text-info" },
+  };
+
+  listEl.innerHTML = filtered
+    .map((tx) => {
+      const meta = typeMeta[tx.type] || typeMeta.in;
+      const dateLabel = formatDateBR(tx.date || tx.createdAt);
+      const extraDetails =
+        tx.type === "yield" && tx.grossValue !== null && tx.grossValue !== undefined
+          ? `<div class="small text-muted mf-money-blur">Bruto: ${moneyBR(tx.grossValue)} · IR (${((tx.irRate || 0) * 100).toFixed(1)}%): ${moneyBR(tx.irTax || 0)}</div>`
+          : "";
+      const balanceAfterHtml =
+        tx.balanceAfter !== null && tx.balanceAfter !== undefined
+          ? `<div class="mf-stmt-balance-after mf-money-blur">Saldo após: ${moneyBR(tx.balanceAfter)}</div>`
+          : "";
+
+      return `
+        <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center gap-3 px-0">
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid ${meta.icon}"></i>
+            <div>
+              <div class="fw-semibold">${meta.label}</div>
+              <div class="small text-muted">${escapeHtml(dateLabel)}</div>
+              ${extraDetails}
+            </div>
+          </div>
+          <div class="text-end">
+            <div class="fw-bold font-monospace mf-money-blur ${tx.type === "out" ? "text-danger" : "text-success"}">${meta.sign} ${moneyBR(tx.value)}</div>
+            ${balanceAfterHtml}
+          </div>
+        </li>
+      `;
+    })
+    .join("");
+}
+
+function exportBoxHistoryCsv() {
+  const items = activeBoxHistoryState.allItems;
+  if (!items.length) return;
+
+  const typeLabels = { in: "Depósito", out: "Retirada", yield: "Rendimento" };
+  const headers = ["Data", "Tipo", "Valor (R$)", "Bruto (R$)", "IR (R$)", "Saldo Após (R$)"];
+  const rows = items.map((tx) => [
+    formatDateBR(tx.date || tx.createdAt),
+    typeLabels[tx.type] || tx.type,
+    Number(tx.value || 0).toFixed(2).replace(".", ","),
+    tx.grossValue !== null && tx.grossValue !== undefined
+      ? Number(tx.grossValue).toFixed(2).replace(".", ",")
+      : "",
+    tx.irTax !== null && tx.irTax !== undefined
+      ? Number(tx.irTax).toFixed(2).replace(".", ",")
+      : "",
+    tx.balanceAfter !== null && tx.balanceAfter !== undefined
+      ? Number(tx.balanceAfter).toFixed(2).replace(".", ",")
+      : "",
+  ]);
+
+  const csv = [headers, ...rows]
+    .map((cols) => cols.map(csvSafeCellBox).join(";"))
+    .join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const slug = String(activeBoxHistoryState.boxName || "caixinha")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  a.href = url;
+  a.download = `extrato-${slug || "caixinha"}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+async function openBoxHistoryModal(id) {
+  const box = boxesCache.find((b) => b._id === id);
+  const nameEl = getEl("boxHistoryName");
+  const subtitleEl = getEl("boxHistorySubtitle");
+  const countEl = getEl("boxHistoryCount");
+  const listEl = getEl("boxHistoryList");
+  const emptyEl = getEl("boxHistoryEmpty");
+  const exportBtn = getEl("exportBoxHistoryCsvBtn");
+
+  activeBoxHistoryState = {
+    boxName: box?.name || "Caixinha",
+    allItems: [],
+    filter: "all",
+  };
+
+  document.querySelectorAll("#boxHistoryFilters .mf-stmt-filter-btn").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.stmtFilter === "all");
+  });
+
+  if (nameEl) nameEl.textContent = box?.name || "Caixinha";
+  if (subtitleEl) subtitleEl.textContent = "Carregando movimentações...";
+  if (countEl) countEl.textContent = "...";
+  if (exportBtn) exportBtn.disabled = true;
+  if (listEl) {
+    if (window.MFSkeleton) {
+      window.MFSkeleton.listRows(listEl, { count: 4, showIcon: true, showRight: true });
+    } else {
+      listEl.innerHTML = "";
+    }
+  }
+  if (emptyEl) emptyEl.classList.add("d-none");
+
+  openModal("boxHistoryModal");
+
+  try {
+    const data = await apiFetch(`/boxes/${encodeURIComponent(id)}/transactions?limit=200`);
+    const items = Array.isArray(data?.transactions) ? data.transactions : [];
+    const total = Number(data?.pagination?.total ?? items.length);
+    const summary = data?.summary || {};
+    const currentVal = data?.box?.currentValue ?? box?.currentValue ?? 0;
+
+    activeBoxHistoryState.allItems = items;
+
+    if (subtitleEl) subtitleEl.textContent = `Saldo atual: ${moneyBR(currentVal)}`;
+    if (countEl) countEl.textContent = `${total} registro${total === 1 ? "" : "s"}`;
+    if (getEl("boxStmtDeposited")) getEl("boxStmtDeposited").textContent = moneyBR(summary.totalDeposited || 0);
+    if (getEl("boxStmtWithdrawn")) getEl("boxStmtWithdrawn").textContent = moneyBR(summary.totalWithdrawn || 0);
+    if (getEl("boxStmtYield")) getEl("boxStmtYield").textContent = moneyBR(summary.totalYieldNet || 0);
+    if (getEl("boxStmtBalance")) getEl("boxStmtBalance").textContent = moneyBR(currentVal);
+
+    const counts = summary.counts || { all: items.length, in: 0, out: 0, yield: 0 };
+    const filterLabels = {
+      all: `Todos (${counts.all ?? items.length})`,
+      in: `Depósitos (${counts.in ?? 0})`,
+      out: `Retiradas (${counts.out ?? 0})`,
+      yield: `Rendimentos (${counts.yield ?? 0})`,
+    };
+    document.querySelectorAll("#boxHistoryFilters .mf-stmt-filter-btn").forEach((btn) => {
+      const k = btn.dataset.stmtFilter;
+      if (filterLabels[k]) btn.textContent = filterLabels[k];
+    });
+
+    if (exportBtn) exportBtn.disabled = items.length === 0;
+
+    renderBoxHistoryItems();
+  } catch (err) {
+    console.error(err);
+    if (subtitleEl) subtitleEl.textContent = "Não foi possível carregar o extrato.";
+  }
+}
+
 /* ========= Movimentar ========= */
 
 function openMoveModal(id, type) {
@@ -932,6 +1311,8 @@ function openMoveModal(id, type) {
   getEl("moveBoxId").value = id;
   getEl("moveType").value = type;
   getEl("moveValue").value = "";
+  const syncWalletEl = getEl("moveSyncWallet");
+  if (syncWalletEl) syncWalletEl.checked = false;
 
   getEl("moveBoxName").textContent = box.name || "";
 
@@ -947,6 +1328,7 @@ async function confirmMove() {
   const id = getEl("moveBoxId").value.trim();
   const type = getEl("moveType").value.trim();
   const value = toNumber(getEl("moveValue").value, 0);
+  const syncWallet = Boolean(getEl("moveSyncWallet")?.checked);
 
   if (!id || (type !== "in" && type !== "out")) return;
 
@@ -959,7 +1341,7 @@ async function confirmMove() {
   setLoading(btn, true);
 
   try {
-    await apiFetch(`/boxes/${id}/move`, "POST", { type, value });
+    await apiFetch(`/boxes/${id}/move`, "POST", { type, value, syncWallet });
     showAlert(type === "in" ? "Depósito realizado" : "Retirada realizada", "success", "check-circle");
 
     closeModal("moveModal");
@@ -1016,6 +1398,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const delBtn = getEl("confirmDeleteBtn");
   if (delBtn) delBtn.addEventListener("click", confirmDelete);
 
+  const exportHistoryBtn = getEl("exportBoxHistoryCsvBtn");
+  if (exportHistoryBtn) exportHistoryBtn.addEventListener("click", exportBoxHistoryCsv);
+
+  document.querySelectorAll("#boxHistoryFilters .mf-stmt-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeBoxHistoryState.filter = btn.dataset.stmtFilter || "all";
+      document.querySelectorAll("#boxHistoryFilters .mf-stmt-filter-btn").forEach((b) => {
+        b.classList.toggle("is-active", b === btn);
+      });
+      renderBoxHistoryItems();
+    });
+  });
+
   const investmentTypeInput = getEl("boxInvestmentType");
   if (investmentTypeInput) investmentTypeInput.addEventListener("change", syncInvestmentFields);
 
@@ -1031,11 +1426,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const autoYieldInput = getEl("boxAutoYieldToWallet");
-  if (autoYieldInput) {
-    autoYieldInput.addEventListener("change", syncAutoYieldWarning);
-  }
+  if (autoYieldInput) autoYieldInput.addEventListener("change", syncAutoYieldWarning);
 
-  ["boxCdiAnnualRate", "boxCdiPercentage"].forEach((id) => {
+  const irExemptInput = getEl("boxIrExempt");
+  if (irExemptInput) irExemptInput.addEventListener("change", updateInvestmentPreview);
+
+  [
+    "boxCdiAnnualRate",
+    "boxCdiPercentage",
+    "boxSpreadAnnualRate",
+    "boxIpcaAnnualRate",
+    "boxFixedAnnualRate",
+    "boxCustomAnnualRate",
+  ].forEach((id) => {
     const el = getEl(id);
     if (!el) return;
     el.addEventListener("input", updateInvestmentPreview);

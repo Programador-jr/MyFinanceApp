@@ -64,11 +64,11 @@
 }
 
 .modal-backdrop {
-  z-index: 1040 !important;
+  z-index: 1070 !important;
 }
 
 .modal {
-  z-index: 1055;
+  z-index: 1080 !important;
 }
 
 .modal.fade {
@@ -987,10 +987,10 @@
 }
 
 .mf-bottom-nav a span {
-  font-size: 0.7rem;
-  letter-spacing: 0.02em;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mf-bottom-nav a:hover {
@@ -1275,5 +1275,55 @@ button.mf-sheet-item {
   .mf-sheet .modal-content {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+/* Unread notifications: top-left of phone avatar so it never collides with bottom-right menu chip */
+.mf-mobile-combo-btn .mf-avatar-notif-badge {
+  top: -3px;
+  left: -3px;
+  right: auto;
+  z-index: 3;
+}
+
+.mf-item-count {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mf-danger, #ef4444);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Notifications open: blur everything behind the panel (the top bar, holding the panel, stays sharp) */
+.mf-notif-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1055; /* above the bottom nav (1050), below the top bar (1060) */
+  background: rgba(2, 6, 23, 0.38);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.mf-notif-backdrop.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+[data-bs-theme="light"] .mf-notif-backdrop {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-notif-backdrop {
+    transition: none;
   }
 }

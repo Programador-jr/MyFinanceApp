@@ -201,12 +201,22 @@ function bindNavbarAutoHide() {
   const delta = 2;
   const minOffsetToHide = 48;
 
+  let measuredNavbarHeight = Math.ceil(navbar.getBoundingClientRect().height || 62);
+  const syncStickyCssVars = (hidden) => {
+    const h = Math.max(measuredNavbarHeight, Math.ceil(navbar.getBoundingClientRect().height || 0), 56);
+    measuredNavbarHeight = h;
+    document.documentElement.style.setProperty("--mf-navbar-h", `${h}px`);
+    document.documentElement.style.setProperty("--mf-sticky-top", hidden ? "0px" : `${h}px`);
+  };
+
   function showNavbar() {
     navbar.classList.remove("is-scroll-hidden");
+    syncStickyCssVars(false);
   }
 
   function hideNavbar() {
     navbar.classList.add("is-scroll-hidden");
+    syncStickyCssVars(true);
   }
 
   function update() {
@@ -255,6 +265,12 @@ function bindNavbarContentOffset() {
 
   const applyOffset = () => {
     const navbarHeight = Math.ceil(navbar.getBoundingClientRect().height || 0);
+    document.documentElement.style.setProperty("--mf-navbar-h", `${Math.max(navbarHeight, 56)}px`);
+    const isHidden = navbar.classList.contains("is-scroll-hidden");
+    document.documentElement.style.setProperty(
+      "--mf-sticky-top",
+      isHidden ? "0px" : `${Math.max(navbarHeight, 56)}px`
+    );
 
     // Lê o padding "natural" do CSS sem o inline atual
     const prevInlinePaddingTop = body.style.paddingTop;
@@ -304,6 +320,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (typeof initTheme === "function") initTheme();
     if (typeof setupThemeListeners === "function") setupThemeListeners();
+    if (typeof initPrivacyMode === "function") initPrivacyMode();
 
     if (typeof bindInviteModal === "function") bindInviteModal();
     if (typeof bindLogoutModal === "function") bindLogoutModal();

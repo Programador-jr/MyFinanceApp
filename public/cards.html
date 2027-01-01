@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <title>MyFinance - Cartões e Faturas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/cards.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet" />
+</head>
+<body>
+  <div id="loadNavbar"></div>
+
+  <div
+    id="alert-container"
+    class="position-fixed top-0 start-50 translate-middle-x mt-3"
+    style="z-index: 1055; width: 90%; max-width: 420px;"
+  ></div>
+
+  <div class="container-xxl py-3 py-md-4">
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="mf-page-title mb-1">
+          <i class="fa-regular fa-credit-card me-2" aria-hidden="true"></i>Cartões e Faturas
+        </h1>
+        <p class="text-muted small mb-0">
+          Toque num cartão para puxá-lo da pilha e toque de novo para abrir a fatura, as parcelas e as transações.
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+        <div class="mf-month-nav" role="group" aria-label="Selecionar mês da fatura">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="cardsPrevMonthBtn" aria-label="Mês anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <span class="mf-month-nav-label" id="cardsMonthLabel">---</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="cardsNextMonthBtn" aria-label="Próximo mês">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+
+        <button class="btn btn-sm btn-outline-secondary text-nowrap d-none" id="syncCardsBtn" type="button" title="Sincronizar cartões e atualizar pagamentos de fatura automaticamente">
+          <i class="fa-solid fa-rotate me-1"></i>Atualizar
+        </button>
+
+        <button class="btn btn-sm btn-outline-secondary text-nowrap" id="openNewPurchaseBtn" type="button" disabled>
+          <i class="fa-solid fa-bag-shopping me-1"></i>Nova compra
+        </button>
+
+        <button class="btn btn-sm btn-primary btn-cta-gradient text-nowrap" id="openNewCardBtn" type="button">
+          <i class="fa-solid fa-plus me-1"></i>Novo cartão
+        </button>
+      </div>
+    </div>
+
+    <section class="mf-ledger-strip mf-cards-summary-strip mb-4" aria-label="Resumo dos cartões">
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label">Limite total</span>
+        <strong id="cardsTotalLimit" class="mf-strip-value mf-money-blur">R$ 0,00</strong>
+      </div>
+
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label">
+          <span class="mf-ledger-dot mf-ledger-dot--outflow" aria-hidden="true"></span>
+          Limite utilizado
+        </span>
+        <strong id="cardsTotalUsed" class="mf-strip-value mf-money-blur">R$ 0,00</strong>
+      </div>
+
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label">
+          <span class="mf-ledger-dot mf-ledger-dot--inflow" aria-hidden="true"></span>
+          Limite disponível
+        </span>
+        <strong id="cardsTotalAvailable" class="mf-strip-value mf-strip-value--inflow mf-money-blur">R$ 0,00</strong>
+      </div>
+
+      <div class="mf-strip-cell">
+        <span class="mf-strip-label" id="cardsMonthSummaryLabel">Faturas do mês</span>
+        <strong id="cardsMonthInvoicesTotal" class="mf-strip-value mf-money-blur">R$ 0,00</strong>
+      </div>
+    </section>
+
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+      <span class="mf-kicker">
+        <i class="fa-regular fa-credit-card mf-kicker-icon" aria-hidden="true"></i>
+        <span>Meus cartões</span>
+      </span>
+      <span class="small text-muted" id="cardsCountHint"></span>
+    </div>
+
+    <div id="cardsGrid" class="mf-cards-grid mb-4"></div>
+
+    <div id="cardsEmptyState" class="card p-5 text-center shadow-sm d-none">
+      <i class="fa-regular fa-credit-card fa-3x text-muted mb-3"></i>
+      <h2 class="h5 mb-2">Nenhum cartão cadastrado</h2>
+      <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;">
+        Cadastre seus cartões de crédito com dia de fechamento, vencimento e limite — ou conecte via Open Finance para acompanhar faturas e pagamentos automaticamente.
+      </p>
+      <div class="d-flex justify-content-center flex-wrap gap-2">
+        <button class="btn btn-primary btn-cta-gradient" id="emptyCreateCardBtn" type="button">
+          <i class="fa-solid fa-plus me-2"></i>Cadastrar primeiro cartão
+        </button>
+        <a href="open-finance.html" class="btn btn-outline-secondary">
+          <i class="fa-solid fa-building-columns me-2"></i>Conectar via Open Finance
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Cartão -->
+  <div class="modal fade" id="cardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title" id="cardModalTitle">
+            <i class="fa-solid fa-credit-card text-primary me-2"></i>Novo cartão
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" id="cardIdInput" />
+
+          <div class="mf-cc-preview-wrap">
+            <div class="mf-cc-face theme-graphite" id="cardPreviewFace" aria-hidden="true"></div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12 col-sm-8">
+              <label class="form-label" for="cardNameInput">Nome do cartão</label>
+              <input type="text" class="form-control" id="cardNameInput" placeholder="Ex.: Nubank Ultravioleta, Inter..." maxlength="80" />
+            </div>
+
+            <div class="col-12 col-sm-4">
+              <label class="form-label" for="cardLast4Input">Final (4 dígitos)</label>
+              <input type="text" class="form-control" id="cardLast4Input" inputmode="numeric" maxlength="4" placeholder="4821" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cardBrandSelect">Bandeira</label>
+              <select class="form-select" id="cardBrandSelect">
+                <option value="mastercard">Mastercard</option>
+                <option value="visa">Visa</option>
+                <option value="elo">Elo</option>
+                <option value="amex">American Express</option>
+                <option value="hipercard">Hipercard</option>
+                <option value="outro">Outra</option>
+              </select>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cardLimitInput">Limite (R$)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="cardLimitInput" data-money-mask="brl" placeholder="0,00" />
+            </div>
+
+            <div class="col-12">
+              <span class="form-label d-block" id="cardColorLabel">Cor de identificação</span>
+              <input type="hidden" id="cardColorSelect" value="graphite" />
+              <div class="mf-cc-swatches" id="cardColorPicker" role="radiogroup" aria-labelledby="cardColorLabel"></div>
+            </div>
+
+            <div class="col-6">
+              <label class="form-label" for="cardClosingDayInput">Dia de fechamento</label>
+              <input type="number" class="form-control" id="cardClosingDayInput" min="1" max="28" value="25" />
+            </div>
+
+            <div class="col-6">
+              <label class="form-label" for="cardDueDayInput">Dia de vencimento</label>
+              <input type="number" class="form-control" id="cardDueDayInput" min="1" max="28" value="5" />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label" for="cardCategorySelect">Categoria padrão da fatura</label>
+              <select class="form-select" id="cardCategorySelect"></select>
+              <div class="form-text">Usada automaticamente ao lançar o pagamento da fatura na carteira.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="saveCardBtn">
+            <i class="fa-solid fa-check me-2"></i>Salvar cartão
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Compra no Cartão -->
+  <div class="modal fade" id="cardPurchaseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-bag-shopping text-primary me-2"></i>Nova compra no cartão
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="purchaseCardSelect">Cartão</label>
+              <select class="form-select" id="purchaseCardSelect"></select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label" for="purchaseDescInput">Descrição</label>
+              <input type="text" class="form-control" id="purchaseDescInput" placeholder="Ex.: Passagem aérea, Supermercado, Amazon..." maxlength="160" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="purchaseTotalInput">Valor total da compra (R$)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="purchaseTotalInput" data-money-mask="brl" placeholder="0,00" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="purchaseInstallmentsInput">Parcelas</label>
+              <input type="number" class="form-control" id="purchaseInstallmentsInput" min="1" max="48" value="1" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="purchaseDateInput">Data da compra</label>
+              <input type="date" class="form-control" id="purchaseDateInput" />
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="purchaseCategorySelect">Categoria</label>
+              <select class="form-select" id="purchaseCategorySelect"></select>
+            </div>
+
+            <div class="col-12">
+              <div class="mf-purchase-preview" id="purchasePreviewBox">
+                Informe o valor e a data para calcular a fatura inicial automaticamente.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="savePurchaseBtn">
+            <i class="fa-solid fa-check me-2"></i>Lançar compra
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Excluir Cartão -->
+  <div class="modal fade" id="deleteCardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Excluir cartão
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1" id="deleteCardConfirmText">Tem certeza que deseja excluir este cartão?</p>
+          <p class="small text-muted mb-0">As compras vinculadas a este cartão serão removidas. Lançamentos de faturas já pagas na carteira são preservados.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirmDeleteCardBtn">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/config.js?v=41"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/bankIcons.js?v=44"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/cards.js?v=43"></script>
+</body>
+</html>

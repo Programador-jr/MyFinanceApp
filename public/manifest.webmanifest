@@ -5,11 +5,11 @@
   "short_name": "MyFinance",
   "description": "Controle financeiro pessoal com dashboard, lancamentos e categorias.",
   "lang": "pt-BR",
-  "start_url": "/index.html?source=pwa",
+  "start_url": "/dashboard.html?source=pwa",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#00bfff",
-  "background_color": "#000000",
+  "theme_color": "#0b0c0e",
+  "background_color": "#0b0c0e",
   "categories": ["finance", "productivity"],
   "icons": [
     {

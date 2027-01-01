@@ -1,0 +1,485 @@
+/* Shared transaction card + detail sheet (Lançamentos, Histórico). */
+.transaction-latest-card {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--mf-surface, #111214);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.transaction-latest-card.is-income {
+  border-left: 4px solid var(--success-green);
+}
+.transaction-latest-card.is-expense {
+  border-left: 4px solid var(--danger-red);
+}
+.transaction-latest-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-light);
+}
+.transaction-latest-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.transactions-action-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--mf-ink-muted, #8e95a2) !important;
+  font-size: 0.84rem;
+}
+.transactions-action-btn.btn-sm {
+  line-height: 1;
+}
+.transactions-action-btn i {
+  pointer-events: none;
+}
+[data-bs-theme="light"] .transaction-latest-card {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+/* ===== CARD DE LANÇAMENTO (layout compacto) ===== */
+.transaction-latest-card.tx-card {
+  padding: 0 !important;
+  gap: 0;
+  overflow: hidden;
+}
+
+.tx-card-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.tx-card-icon .mf-cat-badge {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.tx-card-icon .mf-cat-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+}
+
+.tx-card-copy {
+  min-width: 0;
+}
+
+.tx-card-title {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--mf-ink, #f4f4f6);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-card-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+  gap: 4px 6px;
+  margin-top: 3px;
+  font-size: 0.76rem;
+  color: var(--mf-ink-muted, #8b8f99);
+  line-height: 1.3;
+}
+
+.tx-card-dot {
+  opacity: 0.6;
+}
+
+.tx-card-sub > span:not(.tx-card-dot):not(.mf-bank-mini-pill):not(.transaction-origin-pill) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-card-sub > :is(.mf-bank-mini-pill, .transaction-origin-pill) {
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .tx-card-main {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .tx-card-icon .mf-cat-icon-box {
+    width: 38px;
+    height: 38px;
+    font-size: 0.95rem;
+  }
+
+  .tx-card .transaction-latest-value {
+    font-size: 0.9rem;
+    letter-spacing: -0.02em;
+  }
+
+  .tx-card-footer {
+    padding-left: 14px;
+  }
+}
+
+.tx-card-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.tx-card .transaction-latest-value {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tx-card-amount.is-expense .transaction-latest-value {
+  color: var(--mf-outflow, #f43f5e);
+}
+
+.tx-card-amount.is-income .transaction-latest-value {
+  color: var(--mf-inflow, #22c55e);
+}
+
+.tx-card-date {
+  font-size: 0.72rem;
+  color: var(--mf-ink-muted, #8b8f99);
+  white-space: nowrap;
+}
+
+.tx-card-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border-top: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.07));
+  background: var(--mf-surface-2, rgba(255, 255, 255, 0.02));
+}
+
+.tx-card-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tx-card-member-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--mf-ink-secondary, #a1a8b5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-card-avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--tx-avatar-color, #3b82f6);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 2px var(--mf-surface, #111214);
+}
+
+.tx-card-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Ações discretas: ícones sem moldura, realce no hover */
+.tx-card .transaction-latest-actions {
+  gap: 4px;
+}
+
+.tx-card .transactions-action-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--mf-ink-muted, #8e95a2) !important;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 767.98px) {
+  .transactions-action-btn,
+  .tx-card .transactions-action-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.tx-card .transactions-action-btn[data-action="edit"]:hover,
+.tx-card .transactions-action-btn[data-action="edit"]:focus-visible {
+  background: var(--mf-surface-hover, rgba(255, 255, 255, 0.06)) !important;
+  color: var(--mf-ink, #f4f4f6) !important;
+}
+
+.tx-card .transactions-action-btn[data-action="delete"]:hover,
+.tx-card .transactions-action-btn[data-action="delete"]:focus-visible {
+  background: rgba(244, 63, 94, 0.12) !important;
+  color: var(--mf-outflow, #f43f5e) !important;
+}
+
+[data-bs-theme="light"] .tx-card-title {
+  color: #0f172a;
+}
+
+[data-bs-theme="light"] .tx-card-footer {
+  background: #f8fafc;
+}
+
+
+/* Whole card opens its detail */
+.tx-card[data-tx-id] {
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.tx-card[data-tx-id]:hover {
+  transform: translateY(-1px);
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.tx-card[data-tx-id]:focus-visible {
+  outline: 2px solid var(--mf-primary, #3b82f6);
+  outline-offset: 2px;
+}
+
+.tx-card-avatar.is-sm {
+  width: 22px;
+  height: 22px;
+  font-size: 0.62rem;
+}
+
+/* ===== DETAIL SHEET ===== */
+.mf-tx-sheet .modal-content {
+  border: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.08));
+  border-radius: 20px;
+  background: var(--mf-surface, #111214);
+  color: var(--mf-ink, #f4f4f6);
+  overflow: hidden;
+}
+
+.mf-tx-sheet-grip {
+  display: none;
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.4);
+}
+
+.mf-tx-sheet-body {
+  padding: 1.25rem 1.35rem 1.35rem;
+}
+
+.mf-tx-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.mf-tx-sheet-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.mf-tx-sheet-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mf-tx-sheet-kind {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mf-tx-sheet-kind.is-income,
+.mf-tx-sheet-amount.is-income {
+  color: var(--mf-inflow, #22c55e);
+}
+
+.mf-tx-sheet-kind.is-expense,
+.mf-tx-sheet-amount.is-expense {
+  color: var(--mf-outflow, #f43f5e);
+}
+
+.mf-tx-sheet .btn-close {
+  filter: invert(1) grayscale(1);
+  opacity: 0.6;
+}
+
+.mf-tx-sheet-amount {
+  margin: 1.1rem 0 0.9rem;
+  font-family: var(--mf-font-mono, "IBM Plex Mono", monospace);
+  font-size: 1.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.mf-tx-detail-list {
+  margin: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mf-tx-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mf-tx-detail-row dt {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mf-ink-muted, #8e95a2);
+}
+
+.mf-tx-detail-row dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.86rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.mf-tx-detail-row dd::first-letter {
+  text-transform: uppercase;
+}
+
+.mf-tx-detail-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.mf-tx-detail-muted {
+  color: var(--mf-ink-muted, #8e95a2);
+}
+
+.mf-tx-detail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  font-size: 0.76rem;
+}
+
+.mf-tx-detail-chip.is-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+
+.mf-tx-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 1.15rem;
+}
+
+/* Phones: a bottom sheet that slides up */
+@media (max-width: 575.98px) {
+  .mf-tx-sheet .modal-dialog {
+    margin: 0;
+    min-height: 100%;
+    align-items: flex-end;
+    max-width: none;
+  }
+  .mf-tx-sheet.fade .modal-dialog {
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .mf-tx-sheet.show .modal-dialog {
+    transform: none;
+  }
+  .mf-tx-sheet .modal-content {
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+  .mf-tx-sheet-grip {
+    display: block;
+  }
+}
+
+[data-bs-theme="light"] .mf-tx-sheet .modal-content {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+[data-bs-theme="light"] .mf-tx-sheet .btn-close {
+  filter: none;
+}
+
+[data-bs-theme="light"] .mf-tx-detail-list,
+[data-bs-theme="light"] .mf-tx-detail-row {
+  border-color: #eef2f6;
+}
+
+[data-bs-theme="light"] .mf-tx-detail-chip {
+  background: #f1f5f9;
+}
+
+[data-bs-theme="light"] .mf-tx-detail-chip.is-warning {
+  background: #fef3c7;
+  color: #b45309;
+}

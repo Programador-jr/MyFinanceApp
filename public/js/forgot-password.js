@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Botão "voltar ao login"
   if (backToLoginBtn) {
     backToLoginBtn.addEventListener("click", () => {
-      window.location.href = "index.html";
+      window.location.href = "login.html";
     });
   }
 

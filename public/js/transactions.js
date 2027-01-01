@@ -48,8 +48,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const confirmDeleteBtn = document.getElementById("confirmDelete");
 
   // Modal categoria
-  const openCategoryBtn = document.getElementById("openCategoryBtn");
   const saveCategoryBtn = document.getElementById("saveCategoryBtn");
+  const txNewCategoryPickerHost = document.getElementById("txNewCategoryPicker");
+  const newCategoryNameInput = document.getElementById("newCategoryName");
+  const newCategoryTypeSelect = document.getElementById("newCategoryType");
+
+  // Segmented type & custom category dropdown
+  const typeSelect = document.getElementById("type");
+  const typeSegmented = document.getElementById("txTypeSegmented");
+  const categorySelect = document.getElementById("category");
+  const txCatSelectWrap = document.getElementById("txCatSelectWrap");
+  const txCatSelectTrigger = document.getElementById("txCatSelectTrigger");
+  const txCatSelectValue = document.getElementById("txCatSelectValue");
+  const txCatSelectMenu = document.getElementById("txCatSelectMenu");
+  const txCatSearchInput = document.getElementById("txCatSearchInput");
+  const txCatSelectOptions = document.getElementById("txCatSelectOptions");
+  const txInlineCreateCategoryBtn = document.getElementById("txInlineCreateCategoryBtn");
 
   // Modals bootstrap (instâncias)
   const editModalEl = document.getElementById("editTransactionModal");
@@ -65,6 +79,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastTransactionFormValues = null;
   let transactionToDelete = null;
   let cachedCategories = null;
+  let txCategoryVisualPicker = null;
+  let pendingCategoryTarget = "main"; // "main" | "edit"
+  let lastValidMainCategory = "";
+  let lastValidEditCategory = "";
   const latestTransactionsById = new Map();
 
   // Snapshot do original (para detectar se houve alteração)
@@ -79,6 +97,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const yieldIncomeCategoryKey = "rendimentos";
   const memberNameById = new Map();
+  const memberAvatarById = new Map();
+  let detailCategoryMap = new Map();
   let memberDirectoryLoaded = false;
   const TRANSACTIONS_VIEW_STORAGE_KEY = "myfinance_transactions_view";
   let transactionsView = loadStoredTransactionsView();
@@ -173,36 +193,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function silentApiFetch(url, options = {}) {
-    const token = localStorage.getItem("token");
-    const headers = {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {})
-    };
-
-    const response = await fetch(API_URL + url, {
-      ...options,
-      headers
-    });
-
-    if (response.status === 401) {
-      if (typeof window.appLogout === "function") window.appLogout("401");
-      throw new Error("Sessão expirada");
-    }
-
-    let data = null;
-    try {
-      data = await response.json();
-    } catch (_) {
-      data = null;
-    }
-
-    if (!response.ok) {
-      const error = new Error(data?.error || "Erro na requisição");
-      error.status = response.status;
-      throw error;
-    }
-
-    return data;
+    return apiFetch(url, { ...options, silent: true });
   }
 
   async function ensureMemberDirectoryLoaded() {
@@ -224,6 +215,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (id && name) {
           memberNameById.set(id, name);
         }
+        if (id && member?.avatarUrl) {
+          memberAvatarById.set(id, String(member.avatarUrl));
+        }
       });
     } catch (error) {
       if (error?.status !== 404) {
@@ -232,6 +226,38 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       memberDirectoryLoaded = true;
     }
+  }
+
+  function resolveMemberId(transaction) {
+    return normalizeId(transaction?.userId || transaction?.createdBy || transaction?.user);
+  }
+
+  const AVATAR_COLORS = ["#3b82f6", "#8b5cf6", "#f59e0b", "#ef4444", "#10b981", "#ec4899", "#06b6d4", "#f97316"];
+
+  function avatarColorFor(key) {
+    let hash = 0;
+    for (const ch of String(key || "")) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  }
+
+  function memberInitials(name) {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    const first = parts[0][0] || "";
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+    return (first + last).toUpperCase();
+  }
+
+  // Avatar do responsável: foto do perfil quando existir, senão iniciais numa cor fixa por pessoa
+  function memberAvatarHtml(transaction, name) {
+    const id = resolveMemberId(transaction);
+    const avatarUrl = id ? memberAvatarById.get(id) : "";
+    const initials = escapeHtml(memberInitials(name));
+    const color = avatarColorFor(id || name);
+    if (avatarUrl) {
+      return `<span class="tx-card-avatar" style="--tx-avatar-color:${color}" aria-hidden="true"><img src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" data-mf-fallback="remove" /><span>${initials}</span></span>`;
+    }
+    return `<span class="tx-card-avatar" style="--tx-avatar-color:${color}" aria-hidden="true"><span>${initials}</span></span>`;
   }
 
   function resolveMemberName(transaction) {
@@ -465,6 +491,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       editDate.value = String(transaction?.date || transaction?.createdAt || "").slice(0, 10);
     }
+    window.MFDatePicker?.sync(editDate);
     editDescription.value = transaction?.description || "";
 
     await loadEditCategories(editType.value, transaction?.category);
@@ -484,27 +511,34 @@ document.addEventListener("DOMContentLoaded", () => {
    * =============================== */
 
   async function loadLatestTransactions(limit = 5) {
+    const skel = window.MFSkeleton;
+    if (skel) {
+      skel.setTextLoading([monthIncome, monthExpense, monthBalance], true);
+      if (transactionsTableBody && !transactionsTableBody.children.length) {
+        skel.tableRows(transactionsTableBody, { rows: 4, cols: 8 });
+      }
+      if (transactionsCards && !transactionsCards.children.length) {
+        skel.cards(transactionsCards, { count: 3, colClass: "col-12 col-md-6", lines: 2 });
+      }
+    }
+
     try {
       const { year, month } = getCurrentYearMonth();
 
-      const [allData, monthData] = await Promise.all([
-        apiFetch("/transactions"),
-        apiFetch(`/transactions/month?year=${year}&month=${month}`).catch(() => null),
+      const tzOffset = new Date().getTimezoneOffset();
+
+      const [latestData, monthData, categoriesList] = await Promise.all([
+        apiFetch(`/transactions?limit=${encodeURIComponent(limit)}&page=1`),
+        apiFetch(`/transactions/month?year=${year}&month=${month}&tzOffset=${encodeURIComponent(tzOffset)}`).catch(() => null),
+        getCategoriesCached().catch(() => []),
       ]);
+      const categoryMap = window.MFCategoryIcons
+        ? window.MFCategoryIcons.buildCategoryMap(categoriesList)
+        : new Map();
+      detailCategoryMap = categoryMap;
 
-      const allTransactions = extractTransactions(allData);
-      const monthTransactionsRaw = extractTransactions(monthData);
-      const monthTransactions = monthTransactionsRaw.length
-        ? monthTransactionsRaw
-        : allTransactions.filter((tx) =>
-          isSameYearMonth(
-            parseTransactionDate(tx?.date || tx?.createdAt),
-            year,
-            month
-          )
-        );
-
-      const latestTransactions = getLatestTransactions(allTransactions, limit);
+      const latestTransactions = extractTransactions(latestData);
+      const monthTransactions = extractTransactions(monthData);
       latestTransactionsById.clear();
       latestTransactions.forEach((tx) => {
         const txId = String(tx?._id || tx?.id || "").trim();
@@ -547,20 +581,31 @@ document.addEventListener("DOMContentLoaded", () => {
         const groupLabel = groupLabels[t.group] || t.group || "-";
         const memberName = resolveMemberName(t);
         const categorySafe = escapeHtml(t?.category || "Sem categoria");
+        const categoryBadgeHtml = window.MFCategoryIcons
+          ? window.MFCategoryIcons.renderBadgeHtml(t?.category || "Sem categoria", categoryMap, { size: "sm" })
+          : `<span>${categorySafe}</span>`;
         const descriptionSafe = t?.description ? escapeHtml(t.description) : "";
         const yieldPill = isYieldIncome
           ? '<span class="transaction-origin-pill">Liquidez diária</span>'
           : "";
+        const bankMiniBadge =
+          t?.institutionName && window.MFBankIcons?.renderMiniBadgeHtml
+            ? window.MFBankIcons.renderMiniBadgeHtml({
+                name: t.institutionName,
+                color: t.institutionColor,
+                imageUrl: t.institutionImageUrl,
+              })
+            : "";
         const typeClass = t.type === "income" ? "is-income" : "is-expense";
         const typeIcon = t.type === "income" ? "fa-arrow-down-long" : "fa-arrow-up-long";
         const typeChipClass = t.type === "income" ? "is-income" : "is-expense";
         const actionsHtml = txId
           ? `
             <div class="transaction-latest-actions">
-              <button class="btn btn-sm btn-outline-primary me-1 transactions-action-btn" type="button" data-action="edit" data-id="${escapeHtml(txId)}">
+              <button class="btn btn-sm btn-outline-primary me-1 transactions-action-btn" type="button" data-action="edit" data-id="${escapeHtml(txId)}" aria-label="Editar" title="Editar">
                 <i class="fa-solid fa-pen"></i>
               </button>
-              <button class="btn btn-sm btn-outline-danger transactions-action-btn" type="button" data-action="delete" data-id="${escapeHtml(txId)}">
+              <button class="btn btn-sm btn-outline-danger transactions-action-btn" type="button" data-action="delete" data-id="${escapeHtml(txId)}" aria-label="Excluir" title="Excluir">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -593,39 +638,42 @@ document.addEventListener("DOMContentLoaded", () => {
           `
           : '<span class="text-muted small">-</span>';
 
+        const categoryMeta = window.MFCategoryIcons?.resolveMeta
+          ? window.MFCategoryIcons.resolveMeta(t?.category || "Sem categoria", categoryMap)
+          : null;
+        const categoryName = escapeHtml(categoryMeta?.name || t?.category || "Sem categoria");
+        const categoryIconHtml = window.MFCategoryIcons
+          ? window.MFCategoryIcons.renderBadgeHtml(t?.category || "Sem categoria", categoryMap, { showName: false })
+          : `<span class="mf-cat-icon-box"><i class="fa-solid fa-tag"></i></span>`;
+        const cardTitle = descriptionSafe || categoryName;
+        const signedValue = `${t.type === "income" ? "+" : "−"} ${fmtBRL(t.value)}`;
+
         transactionsCards.innerHTML += `
           <div class="col-12 col-md-6 col-xl-4">
-            <article class="transaction-latest-card ${typeClass} ${isYieldIncome ? "transaction-row-yield" : ""}">
-              <div class="transaction-latest-head">
-                <span class="transaction-latest-type ${typeClass}">
-                  <i class="fa-solid ${typeIcon} me-1"></i>${escapeHtml(normalizedTypeLabel)}
-                </span>
-                <span class="transaction-latest-date">${escapeHtml(dateStr)}</span>
-              </div>
-
-              <div class="transaction-latest-meta">
-                <div class="transaction-latest-meta-item">
-                  <i class="fa-solid fa-tag"></i>
-                  <span>${categorySafe} ${yieldPill}</span>
+            <article class="transaction-latest-card tx-card ${typeClass} ${isYieldIncome ? "transaction-row-yield" : ""}" data-tx-id="${escapeHtml(txId)}" tabindex="0" role="button" aria-label="Ver detalhes de ${cardTitle}">
+              <div class="tx-card-main">
+                <div class="tx-card-icon">${categoryIconHtml}</div>
+                <div class="tx-card-copy">
+                  <div class="tx-card-title" title="${cardTitle}">${cardTitle}</div>
+                  <div class="tx-card-sub">
+                    ${descriptionSafe ? `<span>${categoryName}</span><span class="tx-card-dot" aria-hidden="true">·</span>` : ""}
+                    <span>${escapeHtml(groupLabel)}</span>
+                    ${bankMiniBadge}
+                    ${yieldPill}
+                  </div>
                 </div>
-                ${descriptionSafe ? `
-                <div class="transaction-latest-meta-item">
-                  <i class="fa-solid fa-align-left"></i>
-                  <span>${descriptionSafe}</span>
-                </div>
-                ` : ""}
-                <div class="transaction-latest-meta-item">
-                  <i class="fa-solid fa-layer-group"></i>
-                  <span>${escapeHtml(groupLabel)}</span>
-                </div>
-                <div class="transaction-latest-meta-item">
-                  <i class="fa-solid fa-user"></i>
-                  <span>${escapeHtml(memberName)}</span>
+                <div class="tx-card-amount ${typeClass}">
+                  <span class="visually-hidden">${escapeHtml(normalizedTypeLabel)}:</span>
+                  <strong class="transaction-latest-value">${escapeHtml(signedValue)}</strong>
+                  <span class="tx-card-date">${escapeHtml(dateStr)}</span>
                 </div>
               </div>
 
-              <div class="transaction-latest-footer">
-                <strong class="transaction-latest-value">${fmtBRL(t.value)}</strong>
+              <div class="tx-card-footer">
+                <div class="tx-card-member" title="Responsável: ${escapeHtml(memberName)}">
+                  ${memberAvatarHtml(t, memberName)}
+                  <span class="tx-card-member-name">${escapeHtml(memberName)}</span>
+                </div>
                 ${actionsHtml}
               </div>
             </article>
@@ -642,7 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   ${escapeHtml(normalizedTypeLabel)}
                 </span>
               </td>
-              <td>${categorySafe} ${yieldPill}</td>
+              <td>${categoryBadgeHtml} ${bankMiniBadge} ${yieldPill}</td>
               <td>${escapeHtml(t.description || "")}</td>
               <td>${escapeHtml(groupLabel)}</td>
               <td>${escapeHtml(memberName)}</td>
@@ -660,6 +708,11 @@ document.addEventListener("DOMContentLoaded", () => {
       monthIncome.textContent = fmtBRL(0);
       monthExpense.textContent = fmtBRL(0);
       monthBalance.textContent = fmtBRL(0);
+    } finally {
+      if (skel) {
+        skel.setTextLoading([monthIncome, monthExpense, monthBalance], false);
+        skel.clearBusy([transactionsTableBody, transactionsCards]);
+      }
     }
   }
 
@@ -702,13 +755,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (lastTransactionFormValues) {
         document.getElementById("type").value = lastTransactionFormValues.type || "expense";
-        document.getElementById("category").value = lastTransactionFormValues.category || "";
+        syncSegmentedType(document.getElementById("type").value);
+        await loadCategories(lastTransactionFormValues.type || "expense", lastTransactionFormValues.category || "");
         document.getElementById("group").value = lastTransactionFormValues.group || "variable";
         document.getElementById("date").value = lastTransactionFormValues.date || todayLocalISO();
-        loadCategories(lastTransactionFormValues.type || "expense");
       } else {
         document.getElementById("date").value = todayLocalISO();
       }
+      window.MFDatePicker?.sync(document.getElementById("date"));
 
       showAlert("Transação criada com sucesso!", "success", "check-circle");
 
@@ -821,21 +875,133 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* ===============================
-   * Categorias
+   * Categorias & Dropdown Visual
    * =============================== */
 
-  async function loadCategories(type) {
+  const NEW_CAT_SENTINEL = "__new_category__";
+
+  function syncSegmentedType(val) {
+    const current = val === "income" ? "income" : "expense";
+    if (!typeSegmented) return;
+    typeSegmented.querySelectorAll("[data-tx-type]").forEach((btn) => {
+      const active = btn.dataset.txType === current;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function renderMainCategoryTrigger(listForType) {
+    if (!txCatSelectValue || !categorySelect) return;
+    const val = String(categorySelect.value || "").trim();
+    if (!val || val === NEW_CAT_SENTINEL) {
+      txCatSelectValue.innerHTML = '<span class="text-muted">Selecione uma categoria...</span>';
+      return;
+    }
+    const matched = (listForType || []).find((c) => c.name === val) || { name: val };
+    if (window.MFCategoryIcons) {
+      txCatSelectValue.innerHTML = window.MFCategoryIcons.renderBadgeHtml(matched, null, { size: "sm" });
+    } else {
+      txCatSelectValue.textContent = val;
+    }
+  }
+
+  function renderMainCategoryOptions(listForType, searchTerm = "") {
+    if (!txCatSelectOptions) return;
+    const q = String(searchTerm || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    const filtered = (listForType || []).filter((c) => {
+      if (!q) return true;
+      const hay = String(c.name || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      return hay.includes(q);
+    });
+
+    if (!filtered.length) {
+      txCatSelectOptions.innerHTML = '<div class="small text-muted px-2 py-2">Nenhuma categoria encontrada.</div>';
+      return;
+    }
+
+    const currentVal = String(categorySelect?.value || "").trim();
+    txCatSelectOptions.innerHTML = filtered
+      .map((c) => {
+        const selected = c.name === currentVal;
+        const badge = window.MFCategoryIcons
+          ? window.MFCategoryIcons.renderBadgeHtml(c, null, { size: "sm" })
+          : `<span>${escapeHtml(c.name)}</span>`;
+        return `
+          <button
+            type="button"
+            class="mf-cat-select-option ${selected ? "is-selected" : ""}"
+            data-cat-name="${escapeHtml(c.name)}"
+            role="option"
+            aria-selected="${selected ? "true" : "false"}"
+          >
+            ${badge}
+            ${selected ? '<i class="fa-solid fa-check small text-primary"></i>' : ""}
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function closeMainCategoryMenu() {
+    if (!txCatSelectMenu) return;
+    txCatSelectMenu.classList.add("d-none");
+    txCatSelectTrigger?.setAttribute("aria-expanded", "false");
+  }
+
+  function openMainCategoryMenu() {
+    if (!txCatSelectMenu) return;
+    const currentType = typeSelect?.value || "expense";
+    const listForType = (cachedCategories || []).filter((c) => c.type === currentType);
+    if (txCatSearchInput) txCatSearchInput.value = "";
+    renderMainCategoryOptions(listForType, "");
+    txCatSelectMenu.classList.remove("d-none");
+    txCatSelectTrigger?.setAttribute("aria-expanded", "true");
+    txCatSearchInput?.focus();
+  }
+
+  async function loadCategories(type, preferredName = "") {
     try {
       const categories = await getCategoriesCached();
-      const categorySelect = document.getElementById("category");
+      if (!categorySelect) return;
+
+      const listForType = (categories || []).filter((c) => c.type === type);
+      const prevVal = preferredName || categorySelect.value;
 
       categorySelect.innerHTML = "";
+      listForType.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.name;
+        opt.textContent = c.name;
+        categorySelect.appendChild(opt);
+      });
 
-      (categories || [])
-        .filter((c) => c.type === type)
-        .forEach((c) => {
-          categorySelect.innerHTML += `<option value="${c.name}">${c.name}</option>`;
-        });
+      const createOpt = document.createElement("option");
+      createOpt.value = NEW_CAT_SENTINEL;
+      createOpt.textContent = "+ Nova categoria...";
+      categorySelect.appendChild(createOpt);
+
+      if (prevVal && listForType.some((c) => c.name === prevVal)) {
+        categorySelect.value = prevVal;
+      } else if (listForType.length > 0) {
+        categorySelect.value = listForType[0].name;
+      } else {
+        categorySelect.value = "";
+      }
+
+      if (categorySelect.value && categorySelect.value !== NEW_CAT_SENTINEL) {
+        lastValidMainCategory = categorySelect.value;
+      }
+
+      renderMainCategoryTrigger(listForType);
+      renderMainCategoryOptions(listForType, txCatSearchInput?.value || "");
     } catch (error) {
       showAlert("Erro ao carregar categorias", "danger", "triangle-exclamation");
     }
@@ -844,33 +1010,69 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadEditCategories(type, selected) {
     try {
       const categories = await getCategoriesCached();
+      const listForType = (categories || []).filter((c) => c.type === type);
 
       editCategory.innerHTML = "";
 
-      (categories || [])
-        .filter((c) => c.type === type)
-        .forEach((c) => {
-          editCategory.innerHTML += `<option value="${c.name}">${c.name}</option>`;
-        });
+      listForType.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.name;
+        opt.textContent = c.name;
+        editCategory.appendChild(opt);
+      });
 
-      // Pode acontecer de não existir nenhuma categoria => select fica vazio
-      // Nesse caso, editCategory.value vira "" e a validação vai bloquear o salvar.
+      const createOpt = document.createElement("option");
+      createOpt.value = NEW_CAT_SENTINEL;
+      createOpt.textContent = "+ Nova categoria...";
+      editCategory.appendChild(createOpt);
+
       editCategory.value = selected || "";
+      if (editCategory.value && editCategory.value !== NEW_CAT_SENTINEL) {
+        lastValidEditCategory = editCategory.value;
+      }
 
-      // Como o select mudou, recalcula o estado do botão
       updateEditSaveState();
     } catch (error) {
       showAlert("Erro ao carregar categorias", "danger", "triangle-exclamation");
     }
   }
 
-  function openCategoryModal() {
+  function ensureTxCategoryVisualPicker() {
+    if (!txCategoryVisualPicker && txNewCategoryPickerHost && window.MFCategoryIcons) {
+      txCategoryVisualPicker = window.MFCategoryIcons.mountPicker(txNewCategoryPickerHost, {
+        icon: "fa-tag",
+        color: "#3b82f6",
+        name: newCategoryNameInput?.value || "",
+      });
+    }
+    return txCategoryVisualPicker;
+  }
+
+  function openCategoryModal(target = "main") {
+    pendingCategoryTarget = target === "edit" ? "edit" : "main";
+    closeMainCategoryMenu();
+
+    const defaultType =
+      pendingCategoryTarget === "edit"
+        ? (editType?.value || "expense")
+        : (typeSelect?.value || "expense");
+
+    if (newCategoryTypeSelect) newCategoryTypeSelect.value = defaultType;
+    if (newCategoryNameInput) newCategoryNameInput.value = "";
+
+    const picker = ensureTxCategoryVisualPicker();
+    picker?.setValue({ icon: "fa-tag", color: "#3b82f6", name: "" });
+
     categoryModal?.show();
+    setTimeout(() => newCategoryNameInput?.focus(), 140);
   }
 
   async function createCategoryFromModal() {
-    const name = (document.getElementById("newCategoryName").value || "").trim();
-    const type = document.getElementById("newCategoryType").value;
+    const name = (newCategoryNameInput?.value || "").trim();
+    const type = newCategoryTypeSelect?.value || "expense";
+    const visual = txCategoryVisualPicker
+      ? txCategoryVisualPicker.getValue()
+      : { icon: "fa-tag", color: "#3b82f6" };
 
     if (!name) {
       showAlert("Por favor, insira um nome para a categoria.", "warning", "exclamation-circle");
@@ -880,27 +1082,36 @@ document.addEventListener("DOMContentLoaded", () => {
     setLoading(saveCategoryBtn, true);
 
     try {
-      await apiFetch("/categories", "POST", { name, type });
+      await apiFetch("/categories", "POST", {
+        name,
+        type,
+        icon: visual.icon,
+        color: visual.color,
+      });
       cachedCategories = null;
 
       categoryModal?.hide();
       showAlert("Categoria criada com sucesso!", "success", "check-circle");
 
-      // Recarrega categorias do select principal conforme tipo atual do form
-      const currentType = document.getElementById("type").value;
-      await loadCategories(currentType);
-
-      // Se a categoria criada for do mesmo tipo selecionado, já marca
-      if (currentType === type) {
-        document.getElementById("category").value = name;
+      if (pendingCategoryTarget === "edit" && editModalEl?.classList.contains("show")) {
+        if (editType && editType.value !== type) {
+          editType.value = type;
+        }
+        await loadEditCategories(type, name);
+        editCategory.value = name;
+        lastValidEditCategory = name;
+        updateEditSaveState();
       }
 
-      // Se o modal de edição estiver aberto e o tipo bater, recarrega também o select do modal
-      if (editModalEl?.classList.contains("show") && editType?.value === type) {
-        await loadEditCategories(type, editCategory.value || "");
+      if (typeSelect) {
+        if (pendingCategoryTarget === "main" && typeSelect.value !== type) {
+          typeSelect.value = type;
+          syncSegmentedType(type);
+        }
+        await loadCategories(typeSelect.value, typeSelect.value === type ? name : "");
       }
 
-      document.getElementById("newCategoryName").value = "";
+      if (newCategoryNameInput) newCategoryNameInput.value = "";
     } catch (error) {
       showAlert(error.message || "Erro ao criar categoria", "danger", "triangle-exclamation");
     } finally {
@@ -911,6 +1122,24 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ===============================
    * Event delegation (cards)
    * =============================== */
+
+  // Tapping a card (not its buttons) opens every detail of that transaction
+  window.MFTxCard?.bindDetail(transactionsCards, (id) => {
+    const t = latestTransactionsById.get(String(id));
+    if (!t) return;
+    const memberName = resolveMemberName(t);
+    const memberId = resolveMemberId(t);
+    window.MFTxCard.openDetail(t, {
+      memberName,
+      memberKey: memberId || memberName,
+      memberAvatarUrl: memberId ? memberAvatarById.get(memberId) : "",
+      groupLabel: groupLabels[t.group] || t.group || "",
+      categoryMap: detailCategoryMap,
+      canMutate: true,
+      onEdit: () => editTransaction(id),
+      onDelete: () => openDeleteModal(id),
+    });
+  });
 
   transactionsCards?.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]");
@@ -940,8 +1169,90 @@ document.addEventListener("DOMContentLoaded", () => {
 
   saveEditBtn?.addEventListener("click", updateTransaction);
   confirmDeleteBtn?.addEventListener("click", deleteTransactionConfirmed);
-  openCategoryBtn?.addEventListener("click", openCategoryModal);
   saveCategoryBtn?.addEventListener("click", createCategoryFromModal);
+
+  typeSegmented?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tx-type]");
+    if (!btn || !typeSelect) return;
+    const nextType = btn.dataset.txType === "income" ? "income" : "expense";
+    typeSelect.value = nextType;
+    syncSegmentedType(nextType);
+    loadCategories(nextType);
+  });
+
+  txCatSelectTrigger?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (txCatSelectMenu?.classList.contains("d-none")) openMainCategoryMenu();
+    else closeMainCategoryMenu();
+  });
+
+  txCatSearchInput?.addEventListener("input", () => {
+    const currentType = typeSelect?.value || "expense";
+    const listForType = (cachedCategories || []).filter((c) => c.type === currentType);
+    renderMainCategoryOptions(listForType, txCatSearchInput.value || "");
+  });
+
+  txCatSelectOptions?.addEventListener("click", (e) => {
+    const opt = e.target.closest("[data-cat-name]");
+    if (!opt || !categorySelect) return;
+    const name = opt.dataset.catName || "";
+    categorySelect.value = name;
+    lastValidMainCategory = name;
+    const currentType = typeSelect?.value || "expense";
+    const listForType = (cachedCategories || []).filter((c) => c.type === currentType);
+    renderMainCategoryTrigger(listForType);
+    closeMainCategoryMenu();
+  });
+
+  txInlineCreateCategoryBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openCategoryModal("main");
+  });
+
+  categorySelect?.addEventListener("change", () => {
+    if (categorySelect.value === NEW_CAT_SENTINEL) {
+      openCategoryModal("main");
+      return;
+    }
+    lastValidMainCategory = categorySelect.value;
+    const currentType = typeSelect?.value || "expense";
+    const listForType = (cachedCategories || []).filter((c) => c.type === currentType);
+    renderMainCategoryTrigger(listForType);
+  });
+
+  editCategory?.addEventListener("change", () => {
+    if (editCategory.value === NEW_CAT_SENTINEL) {
+      openCategoryModal("edit");
+      return;
+    }
+    lastValidEditCategory = editCategory.value;
+  });
+
+  categoryModalEl?.addEventListener("hidden.bs.modal", () => {
+    if (pendingCategoryTarget === "main" && categorySelect?.value === NEW_CAT_SENTINEL) {
+      categorySelect.value = lastValidMainCategory || "";
+      const currentType = typeSelect?.value || "expense";
+      const listForType = (cachedCategories || []).filter((c) => c.type === currentType);
+      renderMainCategoryTrigger(listForType);
+    }
+    if (pendingCategoryTarget === "edit" && editCategory?.value === NEW_CAT_SENTINEL) {
+      editCategory.value = lastValidEditCategory || "";
+      updateEditSaveState();
+    }
+  });
+
+  newCategoryNameInput?.addEventListener("input", () => {
+    txCategoryVisualPicker?.setPreviewName(newCategoryNameInput.value || "");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (txCatSelectWrap && !txCatSelectWrap.contains(e.target)) {
+      closeMainCategoryMenu();
+    }
+  });
+
   transactionsViewCardsBtn?.addEventListener("click", () => {
     setTransactionsView("cards");
   });
@@ -957,7 +1268,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Tipo no form principal muda as categorias
-  document.getElementById("type").addEventListener("change", function () {
+  typeSelect?.addEventListener("change", function () {
+    syncSegmentedType(this.value);
     loadCategories(this.value);
   });
 
@@ -968,19 +1280,400 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* ===============================
+   * Importação CSV em lote
+   * =============================== */
+
+  const openImportCsvBtn = document.getElementById("openImportCsvBtn");
+  const importCsvModalEl = document.getElementById("importCsvModal");
+  const importCsvModal = importCsvModalEl && typeof bootstrap !== "undefined"
+    ? new bootstrap.Modal(importCsvModalEl)
+    : null;
+  const importCsvFile = document.getElementById("importCsvFile");
+  const importCsvDefaultCategory = document.getElementById("importCsvDefaultCategory");
+  const importCsvSkipDuplicates = document.getElementById("importCsvSkipDuplicates");
+  const importCsvPreview = document.getElementById("importCsvPreview");
+  const confirmImportCsvBtn = document.getElementById("confirmImportCsvBtn");
+  const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+  const IMPORT_CHUNK = 500;
+  let parsedCsvRows = [];
+  let lastCsvBytes = null;
+
+  function resetCsvImport() {
+    parsedCsvRows = [];
+    lastCsvBytes = null;
+    if (importCsvFile) importCsvFile.value = "";
+    if (importCsvPreview) {
+      importCsvPreview.replaceChildren();
+      importCsvPreview.classList.add("d-none");
+    }
+    if (confirmImportCsvBtn) confirmImportCsvBtn.disabled = true;
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showCsvMessage(kind, title, detail) {
+    if (!importCsvPreview) return;
+    const box = el("div", `mf-import-msg is-${kind}`);
+    box.setAttribute("role", kind === "error" ? "alert" : "status");
+    const icon = el("i", `fa-solid ${kind === "error" ? "fa-circle-exclamation" : "fa-circle-check"}`);
+    icon.setAttribute("aria-hidden", "true");
+    const body = el("div");
+    body.append(el("strong", "", title));
+    if (detail) body.append(el("div", "mf-import-msg-detail", detail));
+    box.append(icon, body);
+    importCsvPreview.replaceChildren(box);
+    importCsvPreview.classList.remove("d-none");
+  }
+
+  function formatImportMoney(value) {
+    return typeof formatCurrency === "function"
+      ? formatCurrency(value)
+      : Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function renderCsvPreview(result) {
+    const rows = result.rows;
+    const incomes = rows.filter((r) => r.type === "income").length;
+    const expenses = rows.length - incomes;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    showCsvMessage(
+      "ok",
+      `${plural(rows.length, "lançamento pronto", "lançamentos prontos")} para importar`,
+      `${plural(incomes, "entrada", "entradas")} e ${plural(expenses, "saída", "saídas")}.`
+    );
+
+    const sample = el("ul", "mf-import-sample");
+    sample.setAttribute("aria-label", "Primeiros lançamentos do arquivo");
+    rows.slice(0, 4).forEach((row) => {
+      const li = el("li");
+      const [y, m, d] = row.date.split("-");
+      li.append(
+        el("span", "mf-import-sample-date", `${d}/${m}/${y}`),
+        el("span", "mf-import-sample-desc", row.description || row.category),
+        el("span", `mf-import-sample-value ${row.type === "income" ? "text-success" : "text-danger"}`,
+          `${row.type === "income" ? "+" : "−"} ${formatImportMoney(row.value)}`)
+      );
+      sample.append(li);
+    });
+    if (rows.length > 4) sample.append(el("li", "mf-import-sample-more", `e mais ${rows.length - 4}`));
+    importCsvPreview.append(sample);
+
+    if (result.issues.length) {
+      const warn = el("div", "mf-import-msg is-warning");
+      warn.setAttribute("role", "status");
+      const icon = el("i", "fa-solid fa-triangle-exclamation");
+      icon.setAttribute("aria-hidden", "true");
+      const body = el("div");
+      body.append(el("strong", "", `${plural(result.issues.length, "linha será pulada", "linhas serão puladas")}`));
+      const list = el("ul", "mf-import-issues");
+      result.issues.slice(0, 5).forEach((issue) => list.append(el("li", "", `Linha ${issue.line}: ${issue.message}`)));
+      if (result.issues.length > 5) list.append(el("li", "", `e mais ${result.issues.length - 5}`));
+      body.append(list);
+      warn.append(icon, body);
+      importCsvPreview.append(warn);
+    }
+
+    if (result.ignored) {
+      importCsvPreview.append(el("p", "mf-import-note",
+        `${plural(result.ignored, "linha de saldo ou valor zerado foi ignorada", "linhas de saldo ou valor zerado foram ignoradas")}.`));
+    }
+  }
+
+  function parseSelectedCsv() {
+    if (!lastCsvBytes || !window.MFCsv) return;
+    const defaultCategory = String(importCsvDefaultCategory?.value || "").trim() || "Importado";
+    const result = window.MFCsv.parse(lastCsvBytes, { defaultCategory });
+    parsedCsvRows = result.rows;
+
+    if (result.error) {
+      showCsvMessage("error", "Não foi possível ler o arquivo", result.error);
+    } else if (!result.rows.length) {
+      showCsvMessage("error", "Nenhum lançamento pôde ser lido",
+        `Todas as linhas têm problema. Exemplo: linha ${result.issues[0].line}, ${result.issues[0].message}.`);
+    } else {
+      renderCsvPreview(result);
+    }
+    if (confirmImportCsvBtn) confirmImportCsvBtn.disabled = parsedCsvRows.length === 0;
+  }
+
+  openImportCsvBtn?.addEventListener("click", () => {
+    resetCsvImport();
+    importCsvModal?.show();
+  });
+
+  importCsvFile?.addEventListener("change", async () => {
+    parsedCsvRows = [];
+    lastCsvBytes = null;
+    if (confirmImportCsvBtn) confirmImportCsvBtn.disabled = true;
+    const file = importCsvFile.files?.[0];
+    if (!file) {
+      importCsvPreview?.classList.add("d-none");
+      return;
+    }
+
+    if (file.size > IMPORT_MAX_BYTES) {
+      showCsvMessage("error", "Arquivo grande demais", "O limite é 5 MB. Exporte um período menor no seu banco.");
+      return;
+    }
+    if (!window.MFCsv) {
+      showCsvMessage("error", "Não foi possível ler o arquivo", "Recarregue a página e tente de novo.");
+      return;
+    }
+
+    try {
+      lastCsvBytes = await file.arrayBuffer();
+    } catch {
+      showCsvMessage("error", "Não foi possível abrir o arquivo", "Ele pode ter sido movido ou estar aberto em outro programa. Escolha o arquivo de novo.");
+      return;
+    }
+    parseSelectedCsv();
+  });
+
+  importCsvDefaultCategory?.addEventListener("change", parseSelectedCsv);
+
+  confirmImportCsvBtn?.addEventListener("click", async () => {
+    if (!parsedCsvRows.length) return;
+    setLoading(confirmImportCsvBtn, true);
+
+    const payload = parsedCsvRows.map((row) => ({
+      date: toApiDateValue(row.date),
+      value: row.value,
+      type: row.type,
+      category: row.category,
+      group: row.group,
+      description: row.description,
+    }));
+
+    let imported = 0;
+    let skipped = 0;
+    try {
+      for (let i = 0; i < payload.length; i += IMPORT_CHUNK) {
+        const res = await apiFetch("/transactions/bulk", "POST", {
+          transactions: payload.slice(i, i + IMPORT_CHUNK),
+          skipDuplicates: Boolean(importCsvSkipDuplicates?.checked),
+        }, { silent: true });
+        imported += Number(res?.importedCount || 0);
+        skipped += Number(res?.skippedCount || 0);
+      }
+
+      importCsvModal?.hide();
+      const parts = [`${imported} ${imported === 1 ? "lançamento importado" : "lançamentos importados"}`];
+      if (skipped) parts.push(`${skipped} ${skipped === 1 ? "repetido ignorado" : "repetidos ignorados"}`);
+      showAlert(`Importação concluída: ${parts.join(", ")}.`, "success", "check-circle");
+      await loadLatestTransactions(5);
+    } catch (err) {
+      const reason = err?.message || "Tente de novo em instantes.";
+      const detail = imported
+        ? `${imported} lançamentos já foram importados. ${reason}`
+        : reason;
+      showCsvMessage("error", "A importação não terminou", detail);
+      if (imported) await loadLatestTransactions(5);
+    } finally {
+      setLoading(confirmImportCsvBtn, false);
+    }
+  });
+
+  /* ===============================
+   * Lançamentos bancários pendentes de categoria
+   * =============================== */
+
+  const pendingApprovalsSection = document.getElementById("pendingApprovalsSection");
+  const pendingApprovalsList = document.getElementById("pendingApprovalsList");
+  const pendingApprovalsBadge = document.getElementById("pendingApprovalsBadge");
+  let pendingApprovalItems = [];
+
+  async function loadPendingApprovals() {
+    if (!pendingApprovalsSection || !pendingApprovalsList) return;
+    try {
+      const [pendingRes, cats] = await Promise.all([
+        apiFetch("/transactions/pending", "GET", null, { silent: true }),
+        Array.isArray(cachedCategories) && cachedCategories.length
+          ? Promise.resolve(cachedCategories)
+          : apiFetch("/categories", "GET", null, { silent: true }),
+      ]);
+      if (Array.isArray(cats)) cachedCategories = cats;
+      pendingApprovalItems = Array.isArray(pendingRes?.transactions) ? pendingRes.transactions : [];
+      renderPendingApprovals();
+
+      if (pendingApprovalItems.length && window.location.hash === "#pending") {
+        setTimeout(() => {
+          pendingApprovalsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    } catch (err) {
+      console.warn("PENDING APPROVALS LOAD WARNING:", err);
+    }
+  }
+
+  function renderPendingApprovals() {
+    if (!pendingApprovalsSection || !pendingApprovalsList) return;
+    const count = pendingApprovalItems.length;
+    pendingApprovalsSection.classList.toggle("d-none", count === 0);
+    if (pendingApprovalsBadge) {
+      pendingApprovalsBadge.textContent =
+        count === 1 ? "1 pendente" : `${count} pendentes`;
+    }
+    if (!count) {
+      pendingApprovalsList.innerHTML = "";
+      return;
+    }
+
+    const cats = Array.isArray(cachedCategories) ? cachedCategories : [];
+
+    pendingApprovalsList.innerHTML = pendingApprovalItems
+      .map((tx) => {
+        const txId = String(tx._id || tx.id || "");
+        const isIncome = tx.type === "income";
+        const typeCats = cats.filter((c) => c.type === (isIncome ? "income" : "expense"));
+        const defaultSuggested = String(tx.suggestedCategory || "").trim();
+        const catOptions = [
+          `<option value="">Escolher categoria...</option>`,
+          ...typeCats.map((c) => {
+            const selected =
+              defaultSuggested &&
+              String(c.name || "").toLowerCase() === defaultSuggested.toLowerCase()
+                ? "selected"
+                : "";
+            return `<option value="${escapeHtml(c.name)}" ${selected}>${escapeHtml(c.name)}</option>`;
+          }),
+          `<option value="__new_pending_cat__">+ Nova categoria...</option>`,
+        ].join("");
+
+        const bankIconHtml =
+          window.MFBankIcons && typeof window.MFBankIcons.renderBankIconHtml === "function"
+            ? window.MFBankIcons.renderBankIconHtml({
+                name: tx.institutionName || "Banco",
+                color: tx.institutionColor,
+                size: 34,
+              })
+            : '<span class="badge text-bg-secondary"><i class="fa-solid fa-landmark"></i></span>';
+        const dateStr = formatDateCell(tx.date || tx.createdAt);
+        const sign = isIncome ? "+" : "-";
+        const valCls = isIncome ? "value-positive" : "value-negative";
+
+        return `
+          <div class="mf-pending-row" data-pending-id="${escapeHtml(txId)}" data-pending-type="${isIncome ? "income" : "expense"}">
+            <div class="mf-pending-info">
+              ${bankIconHtml}
+              <div class="min-w-0">
+                <div class="mf-pending-desc" title="${escapeHtml(tx.description || "Lançamento bancário")}">${escapeHtml(tx.description || "Lançamento bancário")}</div>
+                <div class="mf-pending-meta">
+                  <span>${escapeHtml(tx.institutionName || "Banco")}</span>
+                  ${tx.accountName ? `<span>· ${escapeHtml(tx.accountName)}</span>` : ""}
+                  <span>· ${escapeHtml(dateStr)}</span>
+                  <span class="badge text-bg-secondary">${isIncome ? "Entrada" : "Saída"}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mf-pending-amount mf-mono mf-money-blur ${valCls}">${sign}${fmtBRL(tx.value)}</div>
+
+            <div>
+              <select class="form-select form-select-sm js-pending-cat-select" aria-label="Categoria para aprovar">
+                ${catOptions}
+              </select>
+            </div>
+
+            <div class="mf-pending-actions">
+              <button type="button" class="btn btn-sm btn-success js-approve-pending" data-id="${escapeHtml(txId)}">
+                <i class="fa-solid fa-check me-1"></i>Aprovar
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger js-discard-pending" data-id="${escapeHtml(txId)}" title="Descartar lançamento" aria-label="Descartar lançamento">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  pendingApprovalsList?.addEventListener("change", (e) => {
+    const sel = e.target.closest(".js-pending-cat-select");
+    if (!sel || sel.value !== "__new_pending_cat__") return;
+    const row = sel.closest(".mf-pending-row");
+    const txType = row?.dataset.pendingType === "income" ? "income" : "expense";
+    sel.value = "";
+    pendingCategoryTarget = "main";
+    if (newCategoryTypeSelect) newCategoryTypeSelect.value = txType;
+    if (newCategoryNameInput) newCategoryNameInput.value = "";
+    categoryModal?.show();
+  });
+
+  pendingApprovalsList?.addEventListener("click", async (e) => {
+    const approveBtn = e.target.closest(".js-approve-pending");
+    if (approveBtn) {
+      const row = approveBtn.closest(".mf-pending-row");
+      const id = approveBtn.dataset.id;
+      const sel = row?.querySelector(".js-pending-cat-select");
+      const category = String(sel?.value || "").trim();
+      if (!category || category === "__new_pending_cat__") {
+        showAlert("Escolha uma categoria antes de aprovar.", "warning", "triangle-exclamation");
+        sel?.focus();
+        return;
+      }
+
+      setLoading(approveBtn, true);
+      try {
+        await apiFetch(`/transactions/${encodeURIComponent(id)}/approve`, "PATCH", { category });
+        showAlert("Lançamento aprovado e adicionado ao seu painel!", "success", "check-circle");
+        await Promise.all([loadPendingApprovals(), loadLatestTransactions(5)]);
+        if (typeof window.initProfileMenu === "function") window.initProfileMenu();
+      } catch (err) {
+        showAlert(err.message || "Erro ao aprovar lançamento.", "danger", "triangle-exclamation");
+      } finally {
+        setLoading(approveBtn, false);
+      }
+      return;
+    }
+
+    const discardBtn = e.target.closest(".js-discard-pending");
+    if (discardBtn) {
+      const id = discardBtn.dataset.id;
+      if (!id) return;
+      setLoading(discardBtn, true);
+      try {
+        await apiFetch(`/transactions/${encodeURIComponent(id)}`, "DELETE");
+        showAlert("Lançamento pendente descartado.", "info", "trash");
+        await loadPendingApprovals();
+      } catch (err) {
+        showAlert(err.message || "Erro ao descartar lançamento.", "danger", "triangle-exclamation");
+      } finally {
+        setLoading(discardBtn, false);
+      }
+    }
+  });
+
+  /* ===============================
    * INIT
    * =============================== */
 
   // Define mês atual no filtro
 
   // Define data atual no input do formulário
-  document.getElementById("date").value = todayLocalISO();
+  const dateInputEl = document.getElementById("date");
+  if (dateInputEl) {
+    dateInputEl.value = todayLocalISO();
+    window.MFDatePicker?.sync(dateInputEl);
+  }
 
   // Carrega categorias iniciais e lista do mês atual
-  loadCategories(document.getElementById("type").value);
+  syncSegmentedType(typeSelect?.value || "expense");
+  loadCategories(typeSelect?.value || "expense").then(() => loadPendingApprovals());
 
   setTransactionsView(transactionsView);
   loadLatestTransactions(5);
+
+  window.addEventListener("mf:transactionsUpdated", () => {
+    loadLatestTransactions(5);
+    loadPendingApprovals();
+  });
 
 });
 

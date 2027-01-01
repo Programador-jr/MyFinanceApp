@@ -10,25 +10,6 @@ body {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
 }
 
-main h3 {
-  color: #f8fafc;
-  font-weight: 700;
-  padding-bottom: 10px;
-  margin-bottom: 0;
-  position: relative;
-  display: inline-block;
-}
-
-main h3::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 60px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--contas-primary), var(--contas-primary-light));
-  border-radius: 3px;
-}
 
 .contas-add-btn {
   background: var(--contas-primary);
@@ -90,7 +71,7 @@ main h3::after {
 .contas-card {
   border: 1px solid rgba(var(--contas-primary-rgb), 0.25);
   border-top: 4px solid var(--contas-primary);
-  border-radius: 16px;
+  border-radius: var(--mf-radius-panel);
   background: rgba(15, 23, 42, 0.74);
   backdrop-filter: blur(8px);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
@@ -104,7 +85,7 @@ main h3::after {
 
 .contas-card .form-control,
 .contas-card .form-select {
-  background: rgba(2, 6, 23, 0.58);
+  background-color: rgba(2, 6, 23, 0.58);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #f8fafc;
 }
@@ -122,16 +103,24 @@ main h3::after {
 
 .contas-card .table th {
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.78rem;
+  color: var(--mf-ink-muted, #8e95a2);
+  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   font-weight: 700;
+  padding: 0.65rem 0.55rem;
 }
 
 .contas-card .table td {
   white-space: nowrap;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
+  padding: 0.65rem 0.55rem;
+}
+
+.contas-card .table .contas-name {
+  max-width: 195px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .contas-name {
@@ -181,7 +170,14 @@ main h3::after {
 
 .contas-actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+}
+
+.contas-actions .btn,
+.contas-card-actions .btn {
+  white-space: nowrap;
 }
 
 .contas-view-toggle {
@@ -232,10 +228,10 @@ main h3::after {
 
 .contas-card-item .contas-meta-label {
   display: block;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.75rem;
+  color: var(--mf-ink-muted, #8e95a2);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .contas-card-item .contas-meta-value {
@@ -262,9 +258,9 @@ main h3::after {
 .contas-progress-label {
   display: inline-block;
   margin-top: 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mf-ink-muted, #8e95a2);
 }
 
 .contas-card-item .contas-card-header {
@@ -361,10 +357,6 @@ main h3::after {
   background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%) !important;
 }
 
-[data-bs-theme="light"] main h3 {
-  color: #0f172a;
-}
-
 [data-bs-theme="light"] .contas-stat {
   background: rgba(255, 255, 255, 0.94);
   border-color: rgba(15, 23, 42, 0.1);
@@ -395,7 +387,7 @@ main h3::after {
 
 [data-bs-theme="light"] .contas-card .form-control,
 [data-bs-theme="light"] .contas-card .form-select {
-  background: rgba(241, 245, 249, 1);
+  background-color: rgba(241, 245, 249, 1);
   border-color: rgba(15, 23, 42, 0.16);
   color: #0f172a;
 }
@@ -496,4 +488,695 @@ main h3::after {
   color: #92400e;
   background: rgba(245, 158, 11, 0.2);
   border-color: rgba(245, 158, 11, 0.36);
+}
+
+
+/* ===== INSTALLMENTS LEDGER MODAL & SPECIFIC/REVERSE PAYMENT CONTROLS ===== */
+.contas-installments-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.contas-installments-trigger:hover {
+  color: var(--mf-primary, #3b82f6);
+}
+
+.contas-installments-trigger .contas-installments-link {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--mf-primary, #3b82f6);
+  opacity: 0.9;
+}
+
+.mf-inst-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--mf-surface-2, #1a2130);
+  border: 1px solid var(--mf-rule, #232c3d);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.mf-inst-summary-cell {
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mf-inst-summary-cell + .mf-inst-summary-cell {
+  border-left: 1px solid var(--mf-rule, #232c3d);
+}
+
+.mf-inst-summary-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--mf-ink-muted, #8b95a5);
+}
+
+.mf-inst-summary-value {
+  font-family: var(--mf-font-display, 'Space Grotesk', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--mf-ink, #f1f5f9);
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-inst-summary-sub {
+  font-size: 0.78rem;
+  color: var(--mf-ink-muted, #8b95a5);
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-inst-progress {
+  height: 7px;
+  background: var(--mf-surface-2, #1a2130);
+  border-radius: 999px;
+}
+
+.mf-inst-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.mf-inst-filters,
+.mf-inst-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  background: var(--mf-surface-2, #1a2130);
+  border: 1px solid var(--mf-rule, #232c3d);
+  border-radius: 10px;
+  padding: 0.24rem;
+}
+
+.mf-inst-pill,
+.mf-inst-order-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mf-ink-secondary, #cbd5e1);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.36rem 0.68rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+.mf-inst-pill:hover,
+.mf-inst-order-btn:hover {
+  color: var(--mf-ink, #f1f5f9);
+  background: var(--mf-surface-hover, #1d2536);
+}
+
+.mf-inst-pill.is-active,
+.mf-inst-order-btn.is-active {
+  background: rgba(var(--mf-primary-rgb, 59, 130, 246), 0.18);
+  border-color: rgba(var(--mf-primary-rgb, 59, 130, 246), 0.45);
+  color: var(--mf-primary, #3b82f6);
+}
+
+.mf-inst-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mf-inst-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--mf-rule, #232c3d);
+  background: var(--mf-surface-2, #1a2130);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mf-inst-row:hover {
+  border-color: var(--mf-rule-strong, #334057);
+}
+
+.mf-inst-row.is-paid {
+  opacity: 0.84;
+  background: rgba(var(--mf-inflow-rgb, 34, 197, 94), 0.06);
+  border-color: rgba(var(--mf-inflow-rgb, 34, 197, 94), 0.22);
+}
+
+.mf-inst-row.is-overdue {
+  border-left: 3px solid var(--mf-outflow, #f43f5e);
+  background: rgba(var(--mf-outflow-rgb, 244, 63, 94), 0.06);
+}
+
+.mf-inst-row.is-next {
+  border-left: 3px solid var(--mf-primary, #3b82f6);
+}
+
+.mf-inst-num {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mf-font-display, 'Space Grotesk', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--mf-surface, #141922);
+  border: 1px solid var(--mf-rule-strong, #334057);
+  color: var(--mf-ink, #f1f5f9);
+}
+
+.mf-inst-row.is-paid .mf-inst-num {
+  background: rgba(var(--mf-inflow-rgb, 34, 197, 94), 0.18);
+  border-color: rgba(var(--mf-inflow-rgb, 34, 197, 94), 0.4);
+  color: var(--mf-inflow, #22c55e);
+}
+
+.mf-inst-row.is-overdue .mf-inst-num {
+  background: rgba(var(--mf-outflow-rgb, 244, 63, 94), 0.15);
+  border-color: rgba(var(--mf-outflow-rgb, 244, 63, 94), 0.4);
+  color: var(--mf-outflow, #f43f5e);
+}
+
+.mf-inst-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.mf-inst-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mf-inst-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--mf-ink, #f1f5f9);
+}
+
+.mf-inst-meta {
+  font-size: 0.8rem;
+  color: var(--mf-ink-muted, #8b95a5);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mf-inst-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mf-inst-tag.paid {
+  background: rgba(var(--mf-inflow-rgb, 34, 197, 94), 0.16);
+  color: var(--mf-inflow, #22c55e);
+}
+
+.mf-inst-tag.overdue {
+  background: rgba(var(--mf-outflow-rgb, 244, 63, 94), 0.16);
+  color: var(--mf-outflow, #f43f5e);
+}
+
+.mf-inst-tag.next {
+  background: rgba(var(--mf-primary-rgb, 59, 130, 246), 0.18);
+  color: var(--mf-primary, #3b82f6);
+}
+
+.mf-inst-tag.last-open {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--mf-caution, #f59e0b);
+}
+
+.mf-inst-tag.open {
+  background: var(--mf-surface, #141922);
+  border: 1px solid var(--mf-rule-strong, #334057);
+  color: var(--mf-ink-muted, #8b95a5);
+}
+
+.mf-inst-amount {
+  font-family: var(--mf-font-display, 'Space Grotesk', sans-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--mf-ink, #f1f5f9);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.mf-inst-amount-orig {
+  display: block;
+  font-family: var(--mf-font-sans, 'DM Sans', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--mf-ink-muted, #8b95a5);
+  text-decoration: line-through;
+}
+
+.mf-inst-action {
+  min-width: 84px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mf-inst-paid-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--mf-inflow, #22c55e);
+}
+
+.mf-inst-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--mf-ink-muted, #8b95a5);
+  font-size: 0.9rem;
+}
+
+.mf-pay-quick-picks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mf-quick-pick-btn {
+  border: 1px solid var(--mf-rule-strong, #334057);
+  background: var(--mf-surface-2, #1a2130);
+  color: var(--mf-ink-secondary, #cbd5e1);
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.mf-quick-pick-btn:hover,
+.mf-quick-pick-btn.is-active {
+  border-color: var(--mf-primary, #3b82f6);
+  background: rgba(var(--mf-primary-rgb, 59, 130, 246), 0.16);
+  color: var(--mf-primary, #3b82f6);
+}
+
+@media (max-width: 640px) {
+  .mf-inst-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .mf-inst-summary-cell + .mf-inst-summary-cell {
+    border-left: none;
+    border-top: 1px solid var(--mf-rule, #232c3d);
+  }
+
+  .mf-inst-row {
+    grid-template-columns: auto 1fr;
+    gap: 0.6rem;
+  }
+
+  .mf-inst-amount {
+    text-align: left;
+    grid-column: 2;
+  }
+
+  .mf-inst-action {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .mf-inst-action .btn {
+    width: 100%;
+  }
+}
+
+
+/* ===== TYPE PILLS, VARIABLE FIXED BILLS & SUBSCRIPTION STATUSES ===== */
+.mf-contas-type-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  background: var(--mf-surface-2, #181b20);
+  border: 1px solid var(--mf-rule, #22262e);
+  border-radius: 10px;
+  padding: 0.24rem;
+}
+
+.status-chip.paused {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.status-chip.cancelled {
+  background: rgba(148, 163, 184, 0.14);
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.status-chip.variable {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.mf-var-badge-up {
+  color: var(--mf-outflow, #f87171);
+  font-weight: 600;
+}
+
+.mf-var-badge-down {
+  color: var(--mf-inflow, #34d399);
+  font-weight: 600;
+}
+
+.mf-var-badge-eq {
+  color: var(--mf-ink-muted, #8a909e);
+}
+
+
+/* ===== Bills card, clean layout =====
+   One clear number (the installment), its due date, progress, then quiet secondary facts.
+   The main action is "Pagar"; the rest are small icon buttons. */
+.contas-card-item {
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
+  border-color: var(--mf-rule, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  background: var(--mf-surface, #111214);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.contas-card-item:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.contas-card-item .contas-card-header {
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.contas-card-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.contas-card-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.contas-card-item .contas-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contas-card-cat {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.contas-card-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.contas-card-amount {
+  font-family: var(--mf-font-mono, "IBM Plex Mono", monospace);
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+  line-height: 1.1;
+}
+
+.contas-card-due {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.contas-card-due i {
+  margin-right: 0.2rem;
+  opacity: 0.8;
+}
+
+.contas-card-cycle {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+  text-align: right;
+}
+
+.contas-card-item .contas-progress .progress {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.contas-card-item .contas-progress-label {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.contas-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.contas-card-facts dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mf-ink-muted, #8e95a2);
+}
+
+.contas-card-facts dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: rgba(248, 250, 252, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.contas-card-item .contas-card-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.contas-card-item .contas-card-tools {
+  margin-left: auto;
+}
+
+.contas-pay-btn {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 0;
+  background: #22c55e;
+  color: #052e16;
+  font-weight: 600;
+}
+
+.contas-pay-btn:hover,
+.contas-pay-btn:focus-visible {
+  background: #16a34a;
+  color: #f0fdf4;
+}
+
+.contas-pay-btn:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Secondary actions: borderless icons */
+.contas-card-tools {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+/* design-system.css forces outline borders with !important; quiet them inside the card */
+.contas-card-item .contas-card-tools .btn {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.contas-pay-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.contas-card-tools .btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mf-ink-muted, #8e95a2);
+}
+
+.contas-card-tools .btn:hover,
+.contas-card-tools .btn:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+}
+
+.contas-card-tools .btn[data-action="delete"]:hover {
+  color: #f87171;
+}
+
+/* "Parcelas" keeps its label as a compact pill */
+.contas-card-tools .btn[data-action="installments"] {
+  width: auto;
+  padding: 0 0.6rem;
+  font-size: 0.76rem;
+}
+
+[data-bs-theme="light"] .contas-card-item {
+  background: #ffffff;
+  border-color: #e7ebf0;
+}
+
+[data-bs-theme="light"] .contas-card-amount,
+[data-bs-theme="light"] .contas-card-facts dd {
+  color: #0f172a;
+}
+
+[data-bs-theme="light"] .contas-card-cat,
+[data-bs-theme="light"] .contas-card-due,
+[data-bs-theme="light"] .contas-card-cycle,
+[data-bs-theme="light"] .contas-card-facts dt,
+[data-bs-theme="light"] .contas-card-tools .btn {
+  color: var(--mf-ink-muted, #526071);
+}
+
+[data-bs-theme="light"] .contas-card-facts {
+  border-color: #eef2f6;
+}
+
+[data-bs-theme="light"] .contas-card-tools .btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.contas-card-item .contas-card-tools .btn:hover,
+.contas-card-item .contas-card-tools .btn:focus-visible {
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+[data-bs-theme="light"] .contas-card-item .contas-card-tools .btn:hover {
+  background: #f1f5f9 !important;
+}
+
+/* ===== Bills card value: one number, its period, one quiet note ===== */
+.contas-card-hero {
+  display: block;
+}
+
+.contas-card-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: inherit;
+}
+
+.contas-card-amount-num {
+  font-family: var(--mf-font-mono, "IBM Plex Mono", monospace);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+
+.contas-card-amount-per {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.contas-card-amount-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.contas-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.contas-card-meta i {
+  margin-right: 6px;
+  opacity: 0.8;
+}
+
+.contas-card-adjust {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.contas-card-adjust i {
+  font-size: 11px;
+  color: #f59e0b;
+}
+
+[data-bs-theme="light"] .contas-card-amount-num {
+  color: #0f172a;
+}
+
+[data-bs-theme="light"] .contas-card-amount-per,
+[data-bs-theme="light"] .contas-card-amount-note,
+[data-bs-theme="light"] .contas-card-meta,
+[data-bs-theme="light"] .contas-card-adjust {
+  color: var(--mf-ink-muted, #526071);
 }

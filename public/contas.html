@@ -1,18 +1,25 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-br" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#111111" />
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <title>MyFinance - Contas</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <link href="assets/css/navbar.css" rel="stylesheet" />
-  <link href="assets/css/contas.css" rel="stylesheet" />
-  <link href="assets/css/light-mode.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/contas.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
 </head>
 <body>
   <div id="loadNavbar"></div>
@@ -23,33 +30,11 @@
     style="z-index: 1055; width: 90%; max-width: 420px;"
   ></div>
 
-  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="fa-solid fa-right-from-bracket text-danger me-2"></i>
-            Confirmar saida
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <p>Tem certeza que deseja sair do MyFinance?</p>
-          <p class="text-muted small">Você será desconectado e redirecionado para a página de login.</p>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <main class="container-xxl py-3 py-md-4">
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-      <h3 class="mb-0">
-        <i class="fa-solid fa-wallet me-2"></i>Contas
-      </h3>
+      <h1 class="mf-page-title mb-0">
+        <i class="fa-solid fa-wallet me-2" aria-hidden="true"></i>Contas
+      </h1>
 
       <div class="d-flex flex-column flex-sm-row gap-2">
         <button class="btn btn-primary contas-add-btn" id="openCreateAccountBtn" type="button">
@@ -66,14 +51,14 @@
         </div>
       </div>
 
-      <div class="col-12 col-md-4">
+      <div class="col-6 col-md-4">
         <div class="contas-stat">
           <div class="label">Em aberto</div>
           <div class="value" id="summaryOpenValue">R$ 0,00</div>
         </div>
       </div>
 
-      <div class="col-12 col-md-4">
+      <div class="col-6 col-md-4">
         <div class="contas-stat">
           <div class="label">Contas ativas</div>
           <div class="value" id="summaryActiveCount">0</div>
@@ -85,32 +70,41 @@
       <div class="card-body p-3 p-md-4">
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-7">
-            <label class="form-label">Buscar conta</label>
+            <label class="form-label" for="accountsSearchInput">Buscar conta</label>
             <input
               class="form-control"
               id="accountsSearchInput"
               type="text"
-              placeholder="Ex: Cartao Nubank, Financiamento, Emprestimo..."
+              placeholder="Buscar por nome ou categoria..."
             />
           </div>
 
           <div class="col-12 col-md-3">
-            <label class="form-label">Status</label>
-            <select class="form-select" id="accountsStatusFilter">
+            <label class="form-label" for="accountsStatusFilter">Status</label>
+            <select class="form-select" id="accountsStatusFilter" aria-label="Filtrar contas por situação">
               <option value="all">Todas</option>
               <option value="active">Ativas</option>
               <option value="paid">Concluidas</option>
+              <option value="paused">Pausadas</option>
+              <option value="cancelled">Canceladas</option>
             </select>
           </div>
 
           <div class="col-12 col-md-2 d-grid">
-            <label class="form-label d-none d-md-block">&nbsp;</label>
+            <span class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</span>
             <button class="btn btn-outline-secondary" id="clearAccountsFiltersBtn" type="button">
               Limpar
             </button>
           </div>
 
-          <div class="col-12">
+          <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="mf-contas-type-pills" id="accountsTypePills" role="group" aria-label="Filtrar por tipo de conta">
+              <button type="button" class="mf-inst-pill is-active" data-acc-type="all">Todas</button>
+              <button type="button" class="mf-inst-pill" data-acc-type="installment">Parceladas</button>
+              <button type="button" class="mf-inst-pill" data-acc-type="fixed">Fixas</button>
+              <button type="button" class="mf-inst-pill" data-acc-type="subscription">Assinaturas</button>
+            </div>
+
             <div class="contas-view-toggle" role="group" aria-label="Visualização">
               <button class="btn contas-view-btn" id="accountsViewTableBtn" type="button">
                 <i class="fa-solid fa-table me-2"></i>Tabela
@@ -129,9 +123,9 @@
                 <th>Conta</th>
                 <th>Parcelas/Ciclo</th>
                 <th>Valor</th>
-                <th>Próx. vencimento</th>
-                <th>Entrada</th>
-                <th>Total gasto</th>
+                <th>Próx. venc.</th>
+                <th class="d-none d-xxl-table-cell">Entrada</th>
+                <th>Total pago</th>
                 <th>Restante</th>
                 <th>Categoria</th>
                 <th>Status</th>
@@ -146,7 +140,7 @@
 
         <div class="contas-empty d-none" id="accountsEmpty">
           <i class="fa-regular fa-folder-open"></i>
-          <h6>Nenhuma conta encontrada</h6>
+          <h3 class="h6">Nenhuma conta encontrada</h3>
           <p class="mb-0">Ajuste os filtros para visualizar outras contas.</p>
         </div>
       </div>
@@ -157,22 +151,22 @@
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-wallet text-primary me-2"></i>
             <span id="accountEditorTitle">Nova conta</span>
-          </h5>
-          <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
+          </h2>
+          <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
           <form id="accountEditorForm" class="row g-3">
             <div class="col-12">
-              <label class="form-label">Nome da conta</label>
+              <label class="form-label" for="accountNameInput">Nome da conta</label>
               <input id="accountNameInput" class="form-control" type="text" placeholder="Ex: Cartao principal" required />
             </div>
 
             <div class="col-12 col-md-6">
-              <label class="form-label">Tipo</label>
+              <label class="form-label" for="accountTypeSelect">Tipo</label>
               <select id="accountTypeSelect" class="form-select">
                 <option value="installment">Conta parcelada</option>
                 <option value="subscription">Servico por assinatura</option>
@@ -181,40 +175,51 @@
             </div>
 
             <div class="col-12 col-md-6 d-none" id="accountBillingCycleWrap">
-              <label class="form-label">Cobrança</label>
+              <label class="form-label" for="accountBillingCycleSelect">Cobrança</label>
               <select id="accountBillingCycleSelect" class="form-select">
                 <option value="monthly">Mensal</option>
+                <option value="quarterly">Trimestral (3 meses)</option>
+                <option value="semiannual">Semestral (6 meses)</option>
                 <option value="annual">Anual</option>
               </select>
             </div>
 
+            <div class="col-12 d-none" id="accountVariableWrap">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="accountVariableAmountCheck" />
+                <label class="form-check-label small" for="accountVariableAmountCheck">
+                  Valor variável todo mês (ex.: energia elétrica, água, gás, fatura telefônica)
+                </label>
+              </div>
+            </div>
+
             <div class="col-12 col-md-4" id="accountInstallmentValueWrap">
-              <label class="form-label" id="accountInstallmentValueLabel">Valor da parcela</label>
+              <label class="form-label" id="accountInstallmentValueLabel" for="accountInstallmentValueInput">Valor da parcela</label>
               <input id="accountInstallmentValueInput" class="form-control" type="text" inputmode="decimal" autocomplete="off" data-money-mask="brl" required />
             </div>
 
             <div class="col-12 col-md-4" id="accountDownWrap">
-              <label class="form-label">Valor de entrada (opcional)</label>
+              <label class="form-label" for="accountDownInput">Valor de entrada (opcional)</label>
               <input id="accountDownInput" class="form-control" type="text" inputmode="decimal" autocomplete="off" data-money-mask="brl" />
             </div>
 
             <div class="col-12 col-md-4" id="accountInstallmentsWrap">
-              <label class="form-label">Parcelas</label>
+              <label class="form-label" for="accountInstallmentsInput">Parcelas</label>
               <input id="accountInstallmentsInput" class="form-control" type="number" min="1" step="1" required />
             </div>
 
             <div class="col-12 col-md-6">
-              <label class="form-label" id="accountFirstDueLabel">Data do primeiro pagamento</label>
-              <input id="accountFirstDueInput" class="form-control" type="date" required />
+              <label class="form-label" id="accountFirstDueLabel" for="accountFirstDueInput">Data do primeiro pagamento</label>
+              <input id="accountFirstDueInput" class="form-control" type="date" data-mf-datepicker required />
             </div>
 
             <div class="col-12 col-md-6">
-              <label class="form-label" id="accountNextDueLabel">Data da próxima cobrança</label>
-              <input id="accountNextDueInput" class="form-control" type="date" required />
+              <label class="form-label" id="accountNextDueLabel" for="accountNextDueInput">Data da próxima cobrança</label>
+              <input id="accountNextDueInput" class="form-control" type="date" data-mf-datepicker required />
             </div>
 
             <div class="col-12">
-              <label class="form-label">Categoria vinculada (editavel)</label>
+              <label class="form-label" for="accountCategorySelect">Categoria vinculada (editavel)</label>
               <select id="accountCategorySelect" class="form-select"></select>
               <div class="form-text">Se deixar em branco, sera solicitada na primeira vez que clicar em pagar.</div>
             </div>
@@ -246,10 +251,10 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-money-check-dollar text-success me-2"></i>Pagar conta
-          </h5>
-          <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
+          </h2>
+          <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
@@ -272,13 +277,49 @@
             </div>
           </div>
 
+          <div class="mt-3 d-none" id="payInstallmentPickerWrap">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+              <label class="form-label mb-0" for="payInstallmentSelect">Qual parcela pagar?</label>
+              <div class="mf-pay-quick-picks">
+                <button type="button" class="mf-quick-pick-btn" id="payQuickNextBtn">Próxima</button>
+                <button type="button" class="mf-quick-pick-btn" id="payQuickLastBtn">Última (trás p/ frente)</button>
+              </div>
+            </div>
+            <select id="payInstallmentSelect" class="form-select"></select>
+          </div>
+
+          <div class="row g-2 mt-2 d-none" id="payInstallmentExtraWrap">
+            <div class="col-12 col-sm-6">
+              <label class="form-label" id="payValueInputLabel" for="payValueInput">Valor pago (editável)</label>
+              <input id="payValueInput" class="form-control" type="text" inputmode="decimal" autocomplete="off" data-money-mask="brl" />
+            </div>
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="payDateInput">Data do pagamento</label>
+              <input id="payDateInput" class="form-control" type="date" data-mf-datepicker />
+            </div>
+          </div>
+
+          <div class="mt-2 d-none" id="payRecurringExtraWrap">
+            <div class="small mb-2" id="payVariationHint"></div>
+            <div class="mb-2">
+              <label class="form-label" for="payNoteInput">Observação / leitura do mês (opcional)</label>
+              <input id="payNoteInput" class="form-control" type="text" maxlength="120" placeholder="Ex.: Bandeira vermelha, consumo maior..." />
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="payUpdateBaseValueCheck" />
+              <label class="form-check-label small" for="payUpdateBaseValueCheck">
+                Atualizar valor padrão/estimado com este valor
+              </label>
+            </div>
+          </div>
+
           <div class="mt-3 d-none" id="payCategorySelectWrap">
-            <label class="form-label">Categoria da conta (sera lembrada)</label>
+            <label class="form-label" for="payCategorySelect">Categoria da conta (será lembrada)</label>
             <select id="payCategorySelect" class="form-select"></select>
           </div>
 
           <div class="mt-3 d-none" id="payCategoryFixedWrap">
-            <label class="form-label mb-1">Categoria vinculada</label>
+            <span class="form-label d-block mb-1">Categoria vinculada</span>
             <div class="pay-fixed-category" id="payCategoryFixedText">-</div>
           </div>
         </div>
@@ -293,14 +334,88 @@
     </div>
   </div>
 
+  <div class="modal fade" id="installmentsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="d-flex flex-column">
+            <h2 class="h5 modal-title mb-0">
+              <i class="fa-solid fa-list-ol text-primary me-2"></i>
+              <span id="installmentsModalTitle">Parcelas</span>
+            </h2>
+            <small class="text-muted" id="installmentsModalSubtitle">Escolha qualquer parcela para pagar na ordem que preferir</small>
+          </div>
+          <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mf-inst-summary mb-3">
+            <div class="mf-inst-summary-cell">
+              <span class="mf-inst-summary-label">Pagas</span>
+              <strong class="mf-inst-summary-value" id="instSummaryPaidCount">0/0</strong>
+              <small class="mf-inst-summary-sub" id="instSummaryPaidValue">R$ 0,00</small>
+            </div>
+            <div class="mf-inst-summary-cell">
+              <span class="mf-inst-summary-label">Em aberto</span>
+              <strong class="mf-inst-summary-value" id="instSummaryOpenCount">0</strong>
+              <small class="mf-inst-summary-sub" id="instSummaryOpenValue">R$ 0,00</small>
+            </div>
+            <div class="mf-inst-summary-cell">
+              <span class="mf-inst-summary-label">Próximo vencimento</span>
+              <strong class="mf-inst-summary-value" id="instSummaryNextDue">-</strong>
+              <small class="mf-inst-summary-sub" id="instSummaryNextLabel">Todas quitadas</small>
+            </div>
+          </div>
+
+          <div class="progress mf-inst-progress mb-3" role="progressbar" aria-label="Progresso de parcelas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-bar" id="instSummaryProgressBar" style="width: 0%"></div>
+          </div>
+
+          <div class="mf-inst-toolbar mb-3">
+            <div class="mf-inst-filters" role="group" aria-label="Filtrar parcelas">
+              <button type="button" class="mf-inst-pill is-active" data-inst-filter="all" id="instFilterAllBtn">
+                Todas (<span id="instCountAll">0</span>)
+              </button>
+              <button type="button" class="mf-inst-pill" data-inst-filter="open" id="instFilterOpenBtn">
+                Em aberto (<span id="instCountOpen">0</span>)
+              </button>
+              <button type="button" class="mf-inst-pill" data-inst-filter="paid" id="instFilterPaidBtn">
+                Pagas (<span id="instCountPaid">0</span>)
+              </button>
+            </div>
+
+            <div class="mf-inst-order" role="group" aria-label="Ordenação das parcelas">
+              <button type="button" class="mf-inst-order-btn is-active" data-inst-order="asc" id="instOrderAscBtn" title="Ordem crescente (1 até a última)">
+                <i class="fa-solid fa-arrow-down-1-9 me-1"></i>1 → N
+              </button>
+              <button type="button" class="mf-inst-order-btn" data-inst-order="desc" id="instOrderDescBtn" title="De trás para frente (última até a 1)">
+                <i class="fa-solid fa-arrow-down-9-1 me-1"></i>Trás p/ frente
+              </button>
+            </div>
+          </div>
+
+          <div class="mf-inst-list" id="installmentsList"></div>
+        </div>
+
+        <div class="modal-footer justify-content-between">
+          <button class="btn btn-outline-primary btn-sm d-none" id="instQuickActionBtn" type="button">
+            <i class="fa-solid fa-bolt me-1"></i>
+            <span id="instQuickActionText">Pagar última</span>
+          </button>
+          <button class="btn btn-secondary ms-auto" data-bs-dismiss="modal" type="button">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Excluir conta
-          </h5>
-          <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
+          </h2>
+          <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
@@ -320,10 +435,10 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h2 class="h5 modal-title">
             <i class="fa-solid fa-arrow-trend-up text-warning me-2"></i>Reajustar assinatura
-          </h5>
-          <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
+          </h2>
+          <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body">
@@ -339,17 +454,17 @@
           </div>
 
           <div class="mt-3">
-            <label class="form-label">Novo valor</label>
+            <label class="form-label" for="adjustNewValueInput">Novo valor</label>
             <input id="adjustNewValueInput" class="form-control" type="text" inputmode="decimal" autocomplete="off" data-money-mask="brl" />
           </div>
 
           <div class="mt-3">
-            <label class="form-label">Data do reajuste</label>
-            <input id="adjustDateInput" class="form-control" type="date" />
+            <label class="form-label" for="adjustDateInput">Data do reajuste</label>
+            <input id="adjustDateInput" class="form-control" type="date" data-mf-datepicker />
           </div>
 
           <div class="mt-3">
-            <label class="form-label">Observação (opcional)</label>
+            <label class="form-label" for="adjustNoteInput">Observação (opcional)</label>
             <input id="adjustNoteInput" class="form-control" type="text" maxlength="120" placeholder="Ex: reajuste anual do servico" />
           </div>
         </div>
@@ -364,14 +479,57 @@
     </div>
   </div>
 
+  <div class="modal fade" id="recurringHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="h5 modal-title mb-0" id="recHistModalTitle">Histórico de pagamentos</h2>
+            <small class="text-muted" id="recHistModalSub">Acompanhe variações de valor e reajustes</small>
+          </div>
+          <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mf-inst-summary mb-3" id="recHistSummary">
+            <div class="mf-inst-summary-cell">
+              <span class="mf-inst-summary-label">Total pago</span>
+              <strong class="mf-inst-summary-value mf-money-blur" id="recHistTotalPaid">R$ 0,00</strong>
+            </div>
+            <div class="mf-inst-summary-cell">
+              <span class="mf-inst-summary-label">Média por ciclo</span>
+              <strong class="mf-inst-summary-value mf-money-blur" id="recHistAvgPaid">R$ 0,00</strong>
+            </div>
+            <div class="mf-inst-summary-cell">
+              <span class="mf-inst-summary-label">Projeção anual</span>
+              <strong class="mf-inst-summary-value mf-money-blur" id="recHistAnnual">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <h3 class="h6 small text-uppercase text-muted fw-bold mb-2">Pagamentos registrados</h3>
+          <div id="recHistPaymentsList" class="mf-inst-list mb-3"></div>
+
+          <div id="recHistAdjustmentsWrap" class="d-none">
+            <h3 class="h6 small text-uppercase text-muted fw-bold mb-2">Histórico de reajustes</h3>
+            <div id="recHistAdjustmentsList" class="mf-inst-list"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/idleLogout.js"></script>
-  <script src="js/loadNavbar.js"></script>
-  <script src="js/profileMenu.js"></script>
-  <script src="js/contas.js"></script>
+  <script src="/config.js?v=38"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/categoryIcons.js?v=42"></script>
+  <script src="js/datePicker.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/contas.js?v=52"></script>
 </body>
 </html>

@@ -57,8 +57,8 @@ function normalizeRole(value) {
 }
 
 function roleLabel(role) {
-  if (role === "owner") return "Owner";
-  if (role === "admin") return "Admin";
+  if (role === "owner") return "Titular";
+  if (role === "admin") return "Administrador";
   return "Membro";
 }
 
@@ -68,6 +68,40 @@ function roleBadgeClass(role) {
   return "member";
 }
 
+// A photo that fails to load falls back to the initials underneath
+document.addEventListener(
+  "error",
+  (event) => {
+    const el = event.target;
+    if (el instanceof HTMLImageElement && el.classList.contains("fam-avatar-img")) el.remove();
+  },
+  true
+);
+
+function memberAvatarSrc(url) {
+  const raw = String(url || "");
+  if (/^https?:\/\//i.test(raw)) return raw;
+  try {
+    return new URL(raw, window.location.origin).toString();
+  } catch {
+    return raw;
+  }
+}
+
+function memberInitials(name, email) {
+  const base = String(name || "").trim() || String(email || "").split("@")[0] || "?";
+  const parts = base.split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] || "?";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}
+
+function memberHue(seed) {
+  let hash = 0;
+  for (const ch of String(seed || "")) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
+
 function normalizeMember(raw) {
   const role = normalizeRole(raw?.familyRole);
   return {
@@ -75,6 +109,7 @@ function normalizeMember(raw) {
     name: String(raw?.name || raw?.nome || "").trim(),
     email: String(raw?.email || "").trim(),
     createdAt: raw?.createdAt || null,
+    avatarUrl: typeof raw?.avatarUrl === "string" && raw.avatarUrl.trim() ? raw.avatarUrl.trim() : null,
     familyRole: role,
     isOwner: role === "owner" || !!raw?.isOwner,
   };
@@ -85,11 +120,18 @@ function clearSessionAndRedirectToLogin(reason = "family-updated") {
   localStorage.removeItem("user");
   localStorage.removeItem("last_activity_at");
   localStorage.setItem("logout_at", Date.now().toString());
-  window.location.href = `index.html?reason=${encodeURIComponent(reason)}`;
+  window.location.href = `login.html?reason=${encodeURIComponent(reason)}`;
 }
 
 function setButtonBusy(button, isBusy, busyText = "Processando...") {
   if (!button) return;
+
+  // Botão só de ícone: apenas gira o ícone (via CSS), sem trocar o conteúdo
+  if (button.classList.contains("fam-icon-btn")) {
+    button.disabled = isBusy;
+    button.setAttribute("aria-busy", isBusy ? "true" : "false");
+    return;
+  }
 
   if (isBusy) {
     button.disabled = true;
@@ -152,43 +194,7 @@ async function copyTextSafe(value) {
 }
 
 async function silentApiFetch(url, method = "GET", body = null) {
-  const token = localStorage.getItem("token");
-
-  const headers = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    "Content-Type": "application/json",
-  };
-
-  const options = {
-    method,
-    headers,
-  };
-
-  if (body !== null && body !== undefined) {
-    options.body = JSON.stringify(body);
-  }
-
-  const res = await fetch(API_URL + url, options);
-
-  if (res.status === 401) {
-    if (typeof window.appLogout === "function") window.appLogout("401");
-    throw new Error("Sessão expirada");
-  }
-
-  if (res.status === 204) return null;
-
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    data = null;
-  }
-
-  if (!res.ok) {
-    throw new Error(data?.error || "Erro na requisição");
-  }
-
-  return data;
+  return apiFetch(url, method, body, { silent: true });
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -266,7 +272,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function loadStoredMembersView() {
     try {
-      return normalizeMembersView(localStorage.getItem(FAMILY_MEMBERS_VIEW_STORAGE_KEY));
+      return "cards";
     } catch {
       return "cards";
     }
@@ -313,15 +319,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function setSummaryState() {
     if (!hasFamily()) {
-      summaryFamilyName.textContent = "Sem família";
-      summaryMembersCount.textContent = "0";
-      summaryRoleBadge.textContent = "Solo";
-      summaryHintText.textContent = "Você ainda não está vinculado a uma família.";
+      summaryFamilyName.textContent = "Você ainda não tem uma família";
+      summaryMembersCount.textContent = "1";
+      summaryRoleBadge.textContent = "Individual";
+      summaryHintText.textContent = "Entre com um código de convite para compartilhar as finanças da casa.";
       return;
     }
 
     summaryFamilyName.textContent =
-      String(state.family?.name || "").trim() || `ID ${shortId(state.user.familyId)}`;
+      String(state.family?.name || "").trim() || "Minha família";
 
     summaryMembersCount.textContent =
       state.members.length > 0 ? String(state.members.length) : "-";
@@ -330,7 +336,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (state.familyLoadFailed) {
       summaryHintText.textContent =
-        "Não foi possível carregar os detalhes da família agora. Tente atualizar.";
+        "Não foi possível carregar os detalhes da família agora. Toque em atualizar.";
       return;
     }
 
@@ -339,8 +345,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const ownerLabel = ownerName || ownerEmail || "-";
 
     summaryHintText.textContent = isCurrentUserOwner()
-      ? "Você é owner da família e possui controle total."
-      : `Owner da família: ${ownerLabel}`;
+      ? "Você é o titular da família e pode gerenciar tudo."
+      : `Titular da família: ${ownerLabel}`;
   }
 
   function renderTransferOwnerOptions() {
@@ -370,7 +376,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     familyContent.classList.toggle("d-none", !hasFamilyState);
 
     manageFamilySection.classList.toggle("d-none", !hasFamilyState);
-    inviteOwnerSection.classList.toggle("d-none", !hasFamilyState || !isCurrentUserOwner());
+    // Owner and admins can invite; only the owner makes a new code
+    inviteOwnerSection.classList.toggle("d-none", !hasFamilyState || !state.permissions.canManageMembers);
+    document.getElementById("regenInviteCodeBtn")?.classList.toggle("d-none", !isCurrentUserOwner());
+    document.querySelectorAll("#familyRolesSection [data-role]").forEach((el) => {
+      el.classList.toggle("is-current", el.dataset.role === state.currentUserRole);
+    });
     transferOwnerSection.classList.toggle(
       "d-none",
       !hasFamilyState || !state.permissions.canTransferOwnership
@@ -384,7 +395,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const canManageFamily = !!state.permissions.canManageFamily;
     managementRoleChip.textContent = roleLabel(state.currentUserRole);
-    managementRoleChip.className = `family-chip ${roleBadgeClass(state.currentUserRole)}`;
+    managementRoleChip.className = `fam-chip ${roleBadgeClass(state.currentUserRole)}`;
 
     familyNameInput.value = String(state.family?.name || "").trim();
     familyNameInput.readOnly = !canManageFamily;
@@ -429,22 +440,22 @@ document.addEventListener("DOMContentLoaded", async () => {
       const memberRoleLabel = roleLabel(member.familyRole);
       const memberDate = formatDatePtBr(member.createdAt);
 
-      let actionsHtml = `<span class="family-no-actions">-</span>`;
+      let actionsHtml = "";
       if (caps.canChangeRole || caps.canRemove) {
-        actionsHtml = `<div class="family-actions">`;
+        actionsHtml = `<div class="fam-member-actions">`;
 
         if (caps.canChangeRole) {
-          const label = caps.nextRole === "admin" ? "Tornar admin" : "Tornar membro";
+          const label = caps.nextRole === "admin" ? "Tornar administrador" : "Tornar membro";
           const icon = caps.nextRole === "admin" ? "shield" : "user";
           actionsHtml += `
             <button
-              class="btn btn-sm btn-outline-primary family-member-action-btn"
+              class="btn btn-sm btn-outline-primary"
               type="button"
               data-action="toggle-role"
               data-member-id="${escapeHtml(member.id)}"
               data-next-role="${escapeHtml(caps.nextRole)}"
             >
-              <i class="fa-solid fa-${icon} me-1"></i>${label}
+              <i class="fa-solid fa-${icon}"></i>${label}
             </button>
           `;
         }
@@ -452,12 +463,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (caps.canRemove) {
           actionsHtml += `
             <button
-              class="btn btn-sm btn-outline-danger family-member-action-btn"
+              class="btn btn-sm btn-outline-danger"
               type="button"
               data-action="remove-member"
               data-member-id="${escapeHtml(member.id)}"
             >
-              <i class="fa-solid fa-user-xmark me-1"></i>Remover
+              <i class="fa-solid fa-user-xmark"></i>Remover
             </button>
           `;
         }
@@ -488,30 +499,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       if (familyMembersCards) {
+        const isSelf = member.id === state.user?.id;
+        const initials = memberInitials(member.name, member.email);
         familyMembersCards.innerHTML += `
-          <div class="col-12 col-md-6 col-xl-4">
-            <article class="family-member-card">
-              <div class="family-member-head">
-                <h6 class="family-member-name" title="${escapeHtml(memberName)}">${escapeHtml(memberName)}</h6>
-                <span class="family-chip ${roleBadgeClass(member.familyRole)}">
-                  ${escapeHtml(memberRoleLabel)}
-                </span>
+          <article class="fam-member">
+            <span class="fam-avatar" style="--fam-hue:${memberHue(member.id || member.email)}" aria-hidden="true">${escapeHtml(initials)}${
+              member.avatarUrl
+                ? `<img class="fam-avatar-img" src="${escapeHtml(memberAvatarSrc(member.avatarUrl))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+                : ""
+            }</span>
+            <div class="fam-member-info">
+              <div class="fam-member-name-row">
+                <span class="fam-member-name">${escapeHtml(memberName)}</span>
+                <span class="fam-chip ${roleBadgeClass(member.familyRole)}">${escapeHtml(memberRoleLabel)}</span>
+                ${isSelf ? `<span class="fam-chip you">Você</span>` : ""}
               </div>
-
-              <div class="family-member-meta">
-                <p class="mb-1">
-                  <i class="fa-solid fa-envelope me-2"></i>${escapeHtml(memberEmail)}
-                </p>
-                <p class="mb-0">
-                  <i class="fa-regular fa-calendar me-2"></i>${escapeHtml(memberDate)}
-                </p>
-              </div>
-
-              <div class="family-member-footer">
-                ${actionsHtml}
-              </div>
-            </article>
-          </div>
+              <p class="fam-member-meta">${escapeHtml(memberEmail)} · desde ${escapeHtml(memberDate)}</p>
+            </div>
+            ${actionsHtml}
+          </article>
         `;
       }
     });
@@ -522,9 +528,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (state.familyLoadFailed) {
       familyLoadError.classList.remove("d-none");
       familyLoadError.textContent =
-        "Nao foi possivel carregar a lista de membros neste momento.";
+        "Não foi possível carregar a lista de membros agora.";
       membersSectionHint.textContent =
-        "Seu vinculo de familia existe, mas os detalhes nao foram retornados pela API.";
+        "Tente atualizar em alguns instantes.";
       familyMembersEmpty.classList.add("d-none");
       familyMembersCards?.classList.add("d-none");
       familyMembersTableWrap?.classList.add("d-none");
@@ -534,7 +540,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     familyLoadError.classList.add("d-none");
     familyLoadError.textContent = "";
-    membersSectionHint.textContent = "Lista de membros vinculados a sua familia.";
+    membersSectionHint.textContent = "Quem divide as finanças com você.";
 
     if (!hasMembers) {
       familyMembersCards?.classList.add("d-none");
@@ -634,6 +640,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   async function loadFamilyDetails() {
+    const skel = window.MFSkeleton;
+    if (skel && !state.members.length) {
+      if (familyMembersTable) skel.tableRows(familyMembersTable, { rows: 3, cols: 5 });
+      if (familyMembersCards) skel.cards(familyMembersCards, { count: 3, colClass: "col-12 col-md-6 col-xl-4", lines: 2 });
+    }
+
     state.family = null;
     state.members = [];
     state.inviteCode = "";
@@ -650,6 +662,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadCurrentUser();
 
     if (!hasFamily()) {
+      skel?.clearBusy([familyMembersTable, familyMembersCards]);
       renderAll();
       return;
     }
@@ -667,7 +680,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       state.familyLoadFailed = true;
     }
 
-    if (isCurrentUserOwner()) {
+    if (state.permissions.canManageMembers) {
       try {
         const inviteData = await silentApiFetch("/family/invite-code");
         state.inviteCode = String(inviteData?.inviteCode || "").trim();
@@ -676,6 +689,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
 
+    skel?.clearBusy([familyMembersTable, familyMembersCards]);
     renderAll();
   }
 
@@ -692,7 +706,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   async function updateMemberRole(memberId, role, triggerBtn) {
-    const roleText = role === "admin" ? "admin" : "membro";
+    const roleText = role === "admin" ? "administrador" : "membro";
     const ok = await confirmWithModal({
       title: "Alterar papel",
       message: `Confirmar alteração de papel para ${roleText}?`,
@@ -750,16 +764,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     setButtonBusy(joinFamilyBtn, true, "Entrando...");
     try {
-      await apiFetch("/family/join", "POST", { code });
-      showAlert(
-        "Você entrou na família. Faça login novamente para atualizar sua sessão.",
-        "success",
-        "check-circle"
-      );
-
-      setTimeout(() => {
-        clearSessionAndRedirectToLogin("family-joined");
-      }, 1700);
+      const data = await apiFetch("/family/join", "POST", { code });
+      if (data?.token && typeof window.setAuthToken === "function") {
+        window.setAuthToken(data.token);
+      }
+      joinCodeInput.value = "";
+      window.MFInvite?.clear?.();
+      await loadFamilyDetails();
+      showAlert("Você entrou na família com sucesso!", "success", "check-circle");
     } catch {
       // apiFetch already handles errors
     } finally {
@@ -793,14 +805,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   transferOwnerBtn?.addEventListener("click", async () => {
     const memberId = String(transferOwnerSelect.value || "").trim();
     if (!memberId) {
-      showAlert("Selecione um membro para receber ownership", "warning", "triangle-exclamation");
+      showAlert("Escolha quem vai liderar a família", "warning", "triangle-exclamation");
       return;
     }
 
     const ok = await confirmWithModal({
-      title: "Transferir ownership",
-      message: "Esta ação concederá controle total para o membro selecionado. Deseja continuar?",
-      confirmLabel: "Transferir",
+      title: "Passar a liderança",
+      message: "A pessoa escolhida passará a ser a dona da família, com controle total. Deseja continuar?",
+      confirmLabel: "Passar liderança",
       confirmClass: "btn-warning",
       iconClass: "fa-crown text-warning",
     });
@@ -808,9 +820,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     setButtonBusy(transferOwnerBtn, true, "Transferindo...");
     try {
-      await apiFetch("/family/owner", "PATCH", { memberId });
+      const data = await apiFetch("/family/owner", "PATCH", { memberId });
+      if (data?.token && typeof window.setAuthToken === "function") {
+        window.setAuthToken(data.token);
+      }
       await loadFamilyDetails();
-      showAlert("Ownership transferido com sucesso", "success", "crown");
+      showAlert("Liderança da família transferida", "success", "crown");
     } catch {
       // apiFetch already handles errors
     } finally {
@@ -830,13 +845,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     setButtonBusy(leaveFamilyBtn, true, "Saindo...");
     try {
-      await apiFetch("/family/leave", "POST");
-      showAlert("Você saiu da família. Faça login novamente.", "success", "check-circle");
-      setTimeout(() => {
-        clearSessionAndRedirectToLogin("family-left");
-      }, 1500);
+      const data = await apiFetch("/family/leave", "POST");
+      if (data?.token && typeof window.setAuthToken === "function") {
+        window.setAuthToken(data.token);
+      }
+      await loadFamilyDetails();
+      showAlert("Você saiu da família com sucesso.", "success", "check-circle");
     } catch {
       // apiFetch already handles errors
+    } finally {
       setButtonBusy(leaveFamilyBtn, false);
     }
   });
@@ -855,6 +872,44 @@ document.addEventListener("DOMContentLoaded", async () => {
       showAlert("Não foi possível copiar o código", "danger", "triangle-exclamation");
     }
   });
+
+  function buildInviteLink(code) {
+    return window.MFInvite?.buildLink?.(code) || `${window.location.origin}/family.html?invite=${encodeURIComponent(code)}`;
+  }
+
+  const copyInviteLinkBtn = document.getElementById("copyInviteLinkBtn");
+  copyInviteLinkBtn?.addEventListener("click", async () => {
+    const code = String(inviteCodeField.value || "").trim();
+    if (!code) {
+      showAlert("Nenhum código disponível para copiar", "warning", "triangle-exclamation");
+      return;
+    }
+
+    try {
+      await copyTextSafe(buildInviteLink(code));
+      showAlert("Link de convite copiado", "success", "link");
+    } catch {
+      showAlert("Não foi possível copiar o link", "danger", "triangle-exclamation");
+    }
+  });
+
+  const shareInviteCodeBtn = document.getElementById("shareInviteCodeBtn");
+  if (shareInviteCodeBtn && typeof navigator.share === "function") {
+    shareInviteCodeBtn.classList.remove("d-none");
+    shareInviteCodeBtn.addEventListener("click", async () => {
+      const code = String(inviteCodeField.value || "").trim();
+      if (!code) return;
+      try {
+        await navigator.share({
+          title: "Convite MyFinance",
+          text: `Entre na minha família no MyFinance. Código: ${code}`,
+          url: buildInviteLink(code),
+        });
+      } catch {
+        // pessoa cancelou o compartilhamento
+      }
+    });
+  }
 
   regenInviteCodeBtn?.addEventListener("click", async () => {
     setButtonBusy(regenInviteCodeBtn, true, "Gerando...");
@@ -918,7 +973,33 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   setMembersView(familyMembersView);
 
+  // Convite aberto por link: preenche o código para a pessoa só confirmar.
+  function applyPendingInvite() {
+    const code = window.MFInvite?.get?.() || "";
+    if (!code) return;
+
+    if (state.inviteCode && state.inviteCode === code) {
+      window.MFInvite.clear();
+      return;
+    }
+
+    if (!hasFamily()) {
+      joinCodeInput.value = code;
+      joinFamilySection.scrollIntoView({ block: "center" });
+      joinCodeInput.focus();
+      showAlert("Código de convite preenchido. Confira e toque em Entrar.", "info", "ticket");
+      return;
+    }
+
+    showAlert(
+      `Você recebeu o convite ${code}, mas já participa de uma família. Saia da família atual para entrar na nova; o código continua guardado.`,
+      "warning",
+      "ticket"
+    );
+  }
+
   await loadFamilyDetails();
+  applyPendingInvite();
 });
 
 

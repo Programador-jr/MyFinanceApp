@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <title>MyFinance - Orçamentos</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/budgets.css?v=42" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
+</head>
+<body>
+  <div id="loadNavbar"></div>
+
+  <div
+    id="alert-container"
+    class="position-fixed top-0 start-50 translate-middle-x mt-3"
+    style="z-index: 1055; width: 90%; max-width: 420px;"
+  ></div>
+
+  <div class="container-xxl py-3 py-md-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="mf-page-title mb-1">
+          <i class="fa-solid fa-bullseye me-2" aria-hidden="true"></i>Orçamentos Mensais
+        </h1>
+        <p class="text-muted small mb-0">
+          Defina tetos de gastos por categoria e acompanhe alertas em tempo real.
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <input type="month" id="budgetMonthPicker" class="form-control form-control-sm" style="min-width: 210px; width: auto;" aria-label="Mês de referência" />
+        <button class="btn btn-primary btn-cta-gradient" id="openCreateBudgetBtn" type="button">
+          <i class="fa-solid fa-plus me-2"></i>Novo orçamento
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="card p-3 shadow-sm h-100 budget-summary-card">
+          <div class="small text-muted">Limite total planejado</div>
+          <div id="budgetTotalLimit" class="fs-4 fw-bold mt-1">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card p-3 shadow-sm h-100 budget-summary-card">
+          <div class="small text-muted">Gasto nas categorias orçadas</div>
+          <div id="budgetTotalSpent" class="fs-4 fw-bold mt-1">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card p-3 shadow-sm h-100 budget-summary-card">
+          <div class="small text-muted">Disponível restante</div>
+          <div id="budgetTotalRemaining" class="fs-4 fw-bold mt-1">R$ 0,00</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="budgetsGrid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"></div>
+
+    <div id="budgetsEmptyState" class="card p-5 text-center shadow-sm d-none">
+      <i class="fa-solid fa-bullseye fa-3x text-muted mb-3"></i>
+      <h2 class="h5 mb-2">Nenhum orçamento configurado</h2>
+      <p class="text-muted small mb-3">
+        Crie limites mensais para suas principais categorias de despesas e evite surpresas no fim do mês.
+      </p>
+      <div>
+        <button class="btn btn-primary btn-cta-gradient" id="emptyCreateBudgetBtn" type="button">
+          <i class="fa-solid fa-plus me-2"></i>Criar primeiro orçamento
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="budgetEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title" id="budgetEditorTitle">
+            <i class="fa-solid fa-bullseye text-primary me-2"></i>Novo orçamento
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" id="budgetIdInput" />
+
+          <div class="mb-3">
+            <label class="form-label" for="budgetCategorySelect">Categoria de despesa</label>
+            <select id="budgetCategorySelect" class="form-select"></select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="budgetLimitInput">Limite mensal (R$)</label>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              id="budgetLimitInput"
+              class="form-control"
+              data-money-mask="brl"
+              placeholder="0,00"
+            />
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="budgetThresholdInput">Alerta ao atingir (%)</label>
+            <input
+              type="number"
+              id="budgetThresholdInput"
+              class="form-control"
+              min="10"
+              max="100"
+              step="5"
+              value="80"
+            />
+            <div class="form-text">Exibe aviso de atenção ao atingir esse percentual do limite.</div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="saveBudgetBtn">
+            <i class="fa-solid fa-check me-2"></i>Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="deleteBudgetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h5 modal-title">
+            <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Excluir orçamento
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1">Deseja remover este limite mensal?</p>
+          <p class="small text-muted mb-0">Seus lançamentos e categorias não serão afetados.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirmDeleteBudgetBtn">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/config.js?v=38"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/categoryIcons.js?v=42"></script>
+  <script src="js/budgets.js?v=42"></script>
+</body>
+</html>

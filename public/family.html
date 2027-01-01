@@ -4,15 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#111111" />
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <meta name="theme-color" content="#090a0c" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <title>MyFinance - Família</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <link href="assets/css/navbar.css" rel="stylesheet" />
-  <link href="assets/css/family.css" rel="stylesheet" />
-  <link href="assets/css/light-mode.css" rel="stylesheet" />
+  <link href="assets/vendor/fontawesome/css/all.min.css?v=7.3.1" rel="stylesheet" />
+  <link href="assets/css/navbar.css?v=52" rel="stylesheet" />
+  <link href="assets/css/family.css?v=52" rel="stylesheet" />
+  <link href="assets/css/design-system.css?v=54" rel="stylesheet" />
+  <link href="assets/css/light-mode.css?v=52" rel="stylesheet" />
+  <link href="assets/css/responsive.css?v=42" rel="stylesheet">
 </head>
 <body>
   <div id="loadNavbar"></div>
@@ -23,37 +30,15 @@
     style="z-index: 1055; width: 90%; max-width: 420px;"
   ></div>
 
-  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="fa-solid fa-right-from-bracket text-danger me-2"></i>
-            Confirmar saída
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <p>Tem certeza que deseja sair do MyFinance?</p>
-          <p class="text-muted small">Você será desconectado e redirecionado para a página de login.</p>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-success" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-danger" id="confirmLogout">Sair</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="modal fade" id="actionConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="actionConfirmTitle">
+          <h2 class="h5 modal-title" id="actionConfirmTitle">
             <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>
             Confirmar ação
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <div class="modal-body">
           <p class="mb-0" id="actionConfirmMessage">Deseja continuar?</p>
@@ -70,233 +55,200 @@
     </div>
   </div>
 
-  <main class="container-xxl py-3 py-md-4">
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-      <h3 class="mb-0">
-        <i class="fa-solid fa-people-roof me-2"></i>Família
-      </h3>
+  <main class="container-xxl py-3 py-md-4 fam-page">
+    <section class="fam-hero mb-3" aria-labelledby="summaryFamilyName">
+      <div class="fam-hero-main">
+        <span class="fam-hero-icon" aria-hidden="true"><i class="fa-solid fa-people-roof"></i></span>
+        <div class="fam-hero-text">
+          <span class="fam-eyebrow">Família</span>
+          <h1 class="fam-hero-title" id="summaryFamilyName">Carregando...</h1>
+          <p class="fam-hero-hint mb-0" id="summaryHintText">Carregando informações da família...</p>
+        </div>
+        <button class="fam-icon-btn" id="refreshFamilyBtn" type="button" aria-label="Atualizar" title="Atualizar">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
 
-      <button class="btn btn-outline-light family-refresh-btn" id="refreshFamilyBtn" type="button">
-        <i class="fa-solid fa-rotate me-2"></i>Atualizar
-      </button>
-    </div>
-
-    <section class="card family-card mb-3">
-      <div class="card-body p-3 p-md-4">
-        <div class="row g-3">
-          <div class="col-12 col-md-4">
-            <div class="family-stat">
-              <span class="label">Família atual</span>
-              <strong id="summaryFamilyName">Carregando...</strong>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-4">
-            <div class="family-stat">
-              <span class="label">Membros</span>
-              <strong id="summaryMembersCount">-</strong>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-4">
-            <div class="family-stat">
-              <span class="label">Perfil</span>
-              <strong id="summaryRoleBadge">-</strong>
-            </div>
+      <div class="fam-hero-stats">
+        <div class="fam-stat">
+          <i class="fa-solid fa-users" aria-hidden="true"></i>
+          <div>
+            <strong id="summaryMembersCount">-</strong>
+            <span>Membros</span>
           </div>
         </div>
-
-        <p class="family-hint mb-0 mt-3" id="summaryHintText">
-          Carregando informações da família...
-        </p>
+        <div class="fam-stat">
+          <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
+          <div>
+            <strong id="summaryRoleBadge">-</strong>
+            <span>Seu papel</span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="card family-card mb-3 d-none" id="joinFamilySection">
-      <div class="card-body p-3 p-md-4">
-        <h5 class="family-title mb-2">
-          <i class="fa-solid fa-user-plus me-2"></i>Entrar em uma família
-        </h5>
-        <p class="text-muted mb-3">
-          Informe um código de convite para se conectar a uma família existente.
-        </p>
-
-        <div class="row g-3 align-items-end">
-          <div class="col-12 col-md-8">
-            <label class="form-label">Código de convite</label>
-            <input
-              id="joinCodeInput"
-              class="form-control family-code-input"
-              type="text"
-              maxlength="16"
-              placeholder="Ex: A1B2C3D4"
-            />
-          </div>
-
-          <div class="col-12 col-md-4 d-grid">
-            <button class="btn btn-primary" id="joinFamilyBtn" type="button">
-              <i class="fa-solid fa-check me-2"></i>Entrar
-            </button>
-          </div>
+    <section class="fam-panel mb-3 d-none" id="joinFamilySection">
+      <div class="fam-panel-head">
+        <span class="fam-panel-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
+        <div>
+          <h2 class="fam-panel-title">Entrar em uma família</h2>
+          <p class="fam-panel-sub">Peça o código de convite para quem já participa da família.</p>
         </div>
-
-        <p class="family-note mb-0 mt-3">
-          Depois de entrar, será solicitado novo login para atualizar a sessão.
-        </p>
       </div>
+
+      <div class="fam-join-row">
+        <label class="visually-hidden" for="joinCodeInput">Código de convite</label>
+        <input
+          id="joinCodeInput"
+          class="form-control fam-code-input"
+          type="text"
+          maxlength="16"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="Ex: A1B2C3D4"
+        />
+        <button class="btn btn-primary fam-btn" id="joinFamilyBtn" type="button">
+          <i class="fa-solid fa-check"></i>Entrar
+        </button>
+      </div>
+
+      <p class="fam-note mb-0">Depois de entrar, você vai precisar fazer login de novo.</p>
     </section>
 
     <div id="familyContent" class="d-none">
-      <section class="card family-card mb-3 d-none" id="manageFamilySection">
-        <div class="card-body p-3 p-md-4">
-          <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-            <h5 class="family-title mb-0">
-              <i class="fa-solid fa-screwdriver-wrench me-2"></i>Gestão da família
-            </h5>
-            <span class="family-chip owner" id="managementRoleChip">-</span>
+      <div class="fam-grid">
+        <section class="fam-panel fam-invite d-none" id="inviteOwnerSection">
+          <div class="fam-panel-head">
+            <span class="fam-panel-icon" aria-hidden="true"><i class="fa-solid fa-ticket"></i></span>
+            <div>
+              <h2 class="fam-panel-title">Convide alguém</h2>
+              <p class="fam-panel-sub">Envie o link ou o código. Quem abrir o link já encontra o código preenchido.</p>
+            </div>
           </div>
 
-          <div class="row g-3 align-items-end mb-3">
-            <div class="col-12 col-lg-8">
-              <label class="form-label">Nome da família</label>
-              <input
-                id="familyNameInput"
-                class="form-control"
-                type="text"
-                maxlength="80"
-                placeholder="Nome da família"
-              />
+          <label class="visually-hidden" for="inviteCodeField">Código de convite</label>
+          <input id="inviteCodeField" class="fam-invite-code" readonly />
+
+          <div class="fam-invite-actions">
+            <button class="btn btn-primary fam-btn" id="copyInviteCodeBtn" type="button">
+              <i class="fa-regular fa-copy" aria-hidden="true"></i>Copiar código
+            </button>
+            <button class="btn btn-outline-secondary fam-btn" id="copyInviteLinkBtn" type="button">
+              <i class="fa-solid fa-link" aria-hidden="true"></i>Copiar link
+            </button>
+            <button class="btn btn-outline-secondary fam-btn d-none" id="shareInviteCodeBtn" type="button">
+              <i class="fa-solid fa-share-nodes"></i>Enviar
+            </button>
+            <button class="btn btn-outline-secondary fam-btn" id="regenInviteCodeBtn" type="button">
+              <i class="fa-solid fa-rotate"></i>Novo código
+            </button>
+          </div>
+        </section>
+
+        <section class="fam-panel fam-members" id="membersSection">
+          <div class="fam-panel-head">
+            <span class="fam-panel-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+            <div class="flex-grow-1 min-w-0">
+              <h2 class="fam-panel-title">Membros</h2>
+              <p class="fam-panel-sub" id="membersSectionHint">Quem divide as finanças com você.</p>
             </div>
-            <div class="col-12 col-lg-4 d-grid">
-              <button class="btn btn-primary" id="saveFamilyNameBtn" type="button">
-                <i class="fa-solid fa-floppy-disk me-2"></i>Salvar nome
+            <span class="fam-chip" id="membersCountChip">0 membros</span>
+          </div>
+
+          <div id="familyLoadError" class="fam-error d-none"></div>
+
+          <div id="familyMembersCards" class="fam-member-list d-none"></div>
+
+          <div class="d-none" id="familyMembersTableWrap">
+            <table class="d-none"><tbody id="familyMembersTable"></tbody></table>
+          </div>
+
+          <div class="fam-empty d-none" id="familyMembersEmpty">
+            <i class="fa-regular fa-face-smile" aria-hidden="true"></i>
+            <p class="mb-0">Ainda não há outros membros. Convide alguém com o código acima.</p>
+          </div>
+        </section>
+
+        <section class="fam-panel fam-roles" id="familyRolesSection" aria-labelledby="familyRolesTitle">
+          <div class="fam-panel-head">
+            <span class="fam-panel-icon" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></span>
+            <div class="flex-grow-1 min-w-0">
+              <h2 class="fam-panel-title" id="familyRolesTitle">O que cada papel pode fazer</h2>
+              <p class="fam-panel-sub">Todos veem as finanças da família. Os papéis mudam quem organiza o plano e quem cuida da família.</p>
+            </div>
+          </div>
+
+          <div class="fam-roles-table" role="table" aria-label="Permissões por papel">
+            <div class="fam-roles-row is-head" role="row">
+              <span role="columnheader">Ação</span>
+              <span role="columnheader" data-role="owner">Titular</span>
+              <span role="columnheader" data-role="admin">Admin</span>
+              <span role="columnheader" data-role="member">Membro</span>
+            </div>
+            <div class="fam-roles-row" role="row"><span role="cell">Ver saldos, lançamentos e relatórios</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Registrar lançamentos e compras no cartão</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Pagar contas e faturas, mexer nas caixinhas</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Conectar os próprios bancos</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Editar ou excluir lançamentos de outras pessoas</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="no">Só os seus</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Criar e editar contas, cartões, orçamentos, categorias, caixinhas e patrimônio</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="no">—</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Convidar e remover membros</span><span role="cell" class="yes">✓</span><span role="cell" class="yes">✓</span><span role="cell" class="no">—</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Renomear a família, mudar papéis, gerar novo convite</span><span role="cell" class="yes">✓</span><span role="cell" class="no">—</span><span role="cell" class="no">—</span></div>
+            <div class="fam-roles-row" role="row"><span role="cell">Passar a titularidade para outra pessoa</span><span role="cell" class="yes">✓</span><span role="cell" class="no">—</span><span role="cell" class="no">—</span></div>
+          </div>
+        </section>
+
+        <section class="fam-panel fam-manage d-none" id="manageFamilySection">
+          <div class="fam-panel-head">
+            <span class="fam-panel-icon" aria-hidden="true"><i class="fa-solid fa-gear"></i></span>
+            <div class="flex-grow-1 min-w-0">
+              <h2 class="fam-panel-title">Ajustes da família</h2>
+              <p class="fam-panel-sub">Nome, liderança e saída.</p>
+            </div>
+            <span class="fam-chip" id="managementRoleChip">-</span>
+          </div>
+
+          <div class="fam-field">
+            <label class="form-label" for="familyNameInput">Nome da família</label>
+            <div class="fam-inline">
+              <input id="familyNameInput" class="form-control" type="text" maxlength="80" placeholder="Ex: Família Silva" />
+              <button class="btn btn-primary fam-btn" id="saveFamilyNameBtn" type="button">
+                <i class="fa-solid fa-floppy-disk"></i>Salvar
               </button>
             </div>
           </div>
 
-          <div class="row g-3 align-items-end d-none" id="transferOwnerSection">
-            <div class="col-12 col-lg-8">
-              <label class="form-label">Transferir ownership</label>
+          <div class="fam-field d-none" id="transferOwnerSection">
+            <label class="form-label" for="transferOwnerSelect">Passar a liderança para</label>
+            <div class="fam-inline">
               <select id="transferOwnerSelect" class="form-select">
                 <option value="">Selecione um membro</option>
               </select>
-            </div>
-            <div class="col-12 col-lg-4 d-grid">
-              <button class="btn btn-outline-warning" id="transferOwnerBtn" type="button">
-                <i class="fa-solid fa-crown me-2"></i>Transferir
+              <button class="btn btn-outline-warning fam-btn" id="transferOwnerBtn" type="button">
+                <i class="fa-solid fa-crown"></i>Passar
               </button>
             </div>
           </div>
 
-          <div class="d-grid d-md-flex justify-content-md-end mt-3 d-none" id="leaveFamilySection">
-            <button class="btn btn-outline-danger" id="leaveFamilyBtn" type="button">
-              <i class="fa-solid fa-person-walking-arrow-right me-2"></i>Sair da família
+          <div class="fam-leave d-none" id="leaveFamilySection">
+            <button class="btn btn-outline-danger fam-btn" id="leaveFamilyBtn" type="button">
+              <i class="fa-solid fa-person-walking-arrow-right"></i>Sair da família
             </button>
           </div>
-        </div>
-      </section>
-
-      <section class="card family-card mb-3 d-none" id="inviteOwnerSection">
-        <div class="card-body p-3 p-md-4">
-          <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-            <h5 class="family-title mb-0">
-              <i class="fa-solid fa-key me-2"></i>Código de convite
-            </h5>
-            <span class="family-chip owner">Owner</span>
-          </div>
-
-          <p class="text-muted mb-3">
-            Compartilhe este código para adicionar novos membros na família.
-          </p>
-
-          <div class="family-code-wrap mb-3">
-            <input id="inviteCodeField" class="form-control family-code-input" readonly />
-          </div>
-
-          <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-outline-primary" id="copyInviteCodeBtn" type="button">
-              <i class="fa-regular fa-copy me-2"></i>Copiar
-            </button>
-            <button class="btn btn-outline-danger" id="regenInviteCodeBtn" type="button">
-              <i class="fa-solid fa-rotate me-2"></i>Gerar novo
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section class="card family-card" id="membersSection">
-        <div class="card-body p-3 p-md-4">
-          <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-            <h5 class="family-title mb-0">
-              <i class="fa-solid fa-users me-2"></i>Membros da família
-            </h5>
-            <span class="family-chip member" id="membersCountChip">0 membros</span>
-          </div>
-
-          <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-            <p class="text-muted mb-0" id="membersSectionHint">
-              Lista de membros vinculados a sua família.
-            </p>
-            <div class="btn-group family-view-switch" role="group" aria-label="Modo de visualização dos membros">
-              <button
-                id="familyViewCardsBtn"
-                type="button"
-                class="btn btn-outline-primary family-view-btn"
-                aria-pressed="true"
-              >
-                <i class="fa-solid fa-table-cells-large me-1"></i>
-                Cards
-              </button>
-              <button
-                id="familyViewTableBtn"
-                type="button"
-                class="btn btn-outline-primary family-view-btn"
-                aria-pressed="false"
-              >
-                <i class="fa-solid fa-table me-1"></i>
-                Tabela
-              </button>
-            </div>
-          </div>
-
-          <div id="familyLoadError" class="family-error d-none"></div>
-
-          <div id="familyMembersCards" class="row g-3 d-none"></div>
-
-          <div class="table-responsive" id="familyMembersTableWrap">
-            <table class="table table-striped align-middle mb-0 family-members-table">
-              <thead>
-                <tr>
-                  <th>Membro</th>
-                  <th>Email</th>
-                  <th>Papel</th>
-                  <th>Entrou em</th>
-                  <th class="text-end">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="familyMembersTable"></tbody>
-            </table>
-          </div>
-
-          <div class="family-empty d-none" id="familyMembersEmpty">
-            <i class="fa-regular fa-folder-open"></i>
-            <h6>Nenhum membro encontrado</h6>
-            <p class="mb-0">Quando novos membros entrarem na família, eles aparecerão aqui.</p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/idleLogout.js"></script>
-  <script src="js/loadNavbar.js"></script>
-  <script src="js/profileMenu.js"></script>
-  <script src="js/family.js"></script>
+  <script src="/config.js?v=38"></script>
+  <script src="js/invite.js?v=43"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/pwa.js?v=42"></script>
+  <script src="js/utils.js?v=43"></script>
+  <script src="js/idleLogout.js?v=42"></script>
+  <script src="js/loadNavbar.js?v=42"></script>
+  <script src="js/profileMenu.js?v=46"></script>
+  <script src="js/family.js?v=44"></script>
 </body>
 </html>
 

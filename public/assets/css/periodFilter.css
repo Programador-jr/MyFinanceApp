@@ -54,12 +54,12 @@
 }
 
 .period-select {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  color: #fff;
+  background-color: var(--mf-surface-2, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--mf-rule-strong, rgba(255, 255, 255, 0.14));
+  color: var(--mf-ink, #fff);
 }
 
 .period-select:focus {
-  box-shadow: none;
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: var(--mf-primary, #3b82f6);
+  box-shadow: 0 0 0 3px rgba(var(--mf-primary-rgb, 59, 130, 246), 0.2);
 }

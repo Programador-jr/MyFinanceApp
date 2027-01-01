@@ -132,3 +132,9 @@ dist
 .pnp.* 
 .vercel
 .env*.local
+
+# Arquivos locais e da hospedagem
+.claude/
+.shardcloud
+.shardcloudinternal/
+.deps_cache

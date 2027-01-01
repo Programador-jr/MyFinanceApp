@@ -1,0 +1,1063 @@
+/* ==========================================================
+   Cartões de Crédito & Página Dedicada de Fatura
+   Obsidian Quiet Ledger — Compact, Clean & Scannable
+   ========================================================== */
+
+.mf-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: var(--mf-radius-control, 9px);
+  border: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.08));
+  background: var(--mf-surface, #111214);
+}
+
+.mf-month-nav-label {
+  min-width: 124px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mf-ink, #f4f4f6);
+  text-transform: capitalize;
+  padding: 0 0.35rem;
+}
+
+.mf-ledger-strip.mf-cards-summary-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 991.98px) {
+  .mf-ledger-strip.mf-cards-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .mf-ledger-strip.mf-cards-summary-strip .mf-strip-cell:nth-child(2) {
+    border-right: none;
+  }
+  .mf-ledger-strip.mf-cards-summary-strip .mf-strip-cell:nth-child(1),
+  .mf-ledger-strip.mf-cards-summary-strip .mf-strip-cell:nth-child(2) {
+    border-bottom: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.08));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .mf-ledger-strip.mf-cards-summary-strip {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================
+   Compact Organized Cards Grid (cards.html)
+   ========================================================== */
+/* Wallet: cards keep the real card shape (ISO 85.6 x 54 mm) and sit stacked, each one
+   showing its top strip. Tapping a card pulls it out of the stack; tapping it again opens it. */
+.mf-cards-grid {
+  --cc-peek: 74px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  margin-inline: auto;
+  padding-top: 0.25rem;
+}
+
+.mf-cards-grid > .mf-cc-compact {
+  aspect-ratio: 1.586 / 1;
+  min-height: 0;
+  flex-shrink: 0;
+  transition: margin-top 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* margin-top in % is relative to the width, and the card height is width / 1.586 */
+.mf-cards-grid > .mf-cc-compact + .mf-cc-compact {
+  margin-top: calc(var(--cc-peek) - 100% / 1.586);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 -10px 24px -14px rgba(0, 0, 0, 0.85),
+    0 12px 28px -16px rgba(0, 0, 0, 0.75);
+}
+
+/* The card pulled out of the stack: the next card moves down and reveals it whole */
+.mf-cards-grid > .mf-cc-compact.is-active + .mf-cc-compact {
+  margin-top: 0.9rem;
+}
+
+.mf-cards-grid > .mf-cc-compact:not(.is-active):not(:last-child):hover {
+  transform: translateY(-6px);
+}
+
+/* Hide lower card-face details (EMV chip, amount, bar) while covered in stack so nothing peeks half-sliced */
+.mf-cards-grid > .mf-cc-compact .mf-cc-compact-chiprow,
+.mf-cards-grid > .mf-cc-compact .mf-cc-compact-mid,
+.mf-cards-grid > .mf-cc-compact .mf-cc-progress-wrap,
+.mf-cards-grid > .mf-cc-compact .mf-cc-compact-bottom {
+  transition: opacity 0.2s ease;
+}
+
+.mf-cards-grid > .mf-cc-compact:not(.is-active):not(:last-child) .mf-cc-compact-chiprow,
+.mf-cards-grid > .mf-cc-compact:not(.is-active):not(:last-child) .mf-cc-compact-mid,
+.mf-cards-grid > .mf-cc-compact:not(.is-active):not(:last-child) .mf-cc-progress-wrap,
+.mf-cards-grid > .mf-cc-compact:not(.is-active):not(:last-child) .mf-cc-compact-bottom {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-cards-grid > .mf-cc-compact {
+    transition: none;
+  }
+}
+
+.mf-cc-compact {
+  --cc-bg: linear-gradient(135deg, #4a505c 0%, #2b2f37 55%, #181a1f 100%);
+  --cc-ink: #f5f6f8;
+  --cc-ink-soft: rgba(245, 246, 248, 0.72);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 205px;
+  padding: 1rem 1.15rem;
+  border-radius: var(--mf-radius-panel);
+  border: 0;
+  background: var(--cc-bg);
+  color: var(--cc-ink);
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 12px 28px -16px rgba(0, 0, 0, 0.75);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Brilho diagonal sutil, como plástico de cartão */
+.mf-cc-compact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.16) 0%, transparent 55%),
+    linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 50%, transparent 60%);
+  pointer-events: none;
+}
+
+.mf-cc-compact:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 18px 34px -16px rgba(0, 0, 0, 0.8);
+}
+
+.mf-cc-compact:focus-visible {
+  outline: 2px solid var(--mf-primary, #3b82f6);
+  outline-offset: 3px;
+}
+
+/* Stripe color accents (swatches / detail hero) */
+.theme-graphite { --cc-stripe: #717684; }
+.theme-black { --cc-stripe: #3f3f46; }
+.theme-carbon { --cc-stripe: #52525b; }
+.theme-platinum { --cc-stripe: #cbd5e1; }
+.theme-gold { --cc-stripe: #eab308; }
+.theme-amber { --cc-stripe: #d97706; }
+.theme-purple { --cc-stripe: #820ad1; }
+.theme-violet { --cc-stripe: #7c3aed; }
+.theme-orange { --cc-stripe: #ff7a00; }
+.theme-orange-blue { --cc-stripe: #ec7000; }
+.theme-red { --cc-stripe: #cc092f; }
+.theme-crimson { --cc-stripe: #e11d48; }
+.theme-yellow { --cc-stripe: #f8d117; }
+.theme-blue { --cc-stripe: #005ca9; }
+.theme-indigo { --cc-stripe: #3b82f6; }
+.theme-sky { --cc-stripe: #009ee3; }
+.theme-green { --cc-stripe: #21c25e; }
+.theme-emerald { --cc-stripe: #10b981; }
+
+.mf-cc-compact-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.mf-cc-compact-id {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mf-cc-compact-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mf-cc-compact-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--cc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.mf-cc-compact-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--cc-ink-soft);
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  margin-top: 0.15rem;
+}
+
+.mf-cc-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--mf-surface-2, #16181c);
+  border: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.08));
+  color: var(--mf-ink-secondary, #a1a8b5);
+  font-family: var(--mf-font-sans, sans-serif);
+}
+
+.mf-cc-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mf-cc-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cc-ink-soft, var(--mf-ink-muted, #8e95a2));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.mf-cc-icon-btn:hover {
+  background: var(--mf-surface-2, #16181c);
+  color: var(--mf-ink, #f4f4f6);
+  border-color: var(--mf-rule, rgba(255, 255, 255, 0.1));
+}
+
+.mf-cc-compact-mid {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mf-cc-inv-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--cc-ink-soft);
+}
+
+.mf-cc-inv-val {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  margin-top: 0.12rem;
+  color: var(--cc-ink);
+}
+
+.mf-cc-compact-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+.mf-cc-open-hint {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cc-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  transition: color 0.14s ease, transform 0.14s ease;
+}
+
+.mf-cc-compact:hover .mf-cc-open-hint {
+  color: var(--cc-ink);
+}
+
+.mf-cc-compact:hover .mf-cc-open-hint i {
+  transform: translateX(2px);
+}
+
+.mf-cc-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.mf-cc-progress-track {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cc-ink) 22%, transparent);
+  overflow: hidden;
+}
+
+.mf-cc-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cc-ink);
+  transition: width 0.3s ease;
+}
+
+.mf-cc-progress-fill.is-high {
+  background: #fb7185;
+}
+
+.mf-cc-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--cc-ink-soft);
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+}
+
+.mf-cc-progress-meta span {
+  white-space: nowrap;
+}
+
+/* Icon button hover on card face */
+.mf-cc-compact .mf-cc-icon-btn:hover {
+  background: color-mix(in srgb, var(--cc-ink) 14%, transparent);
+  border-color: color-mix(in srgb, var(--cc-ink) 22%, transparent);
+  color: var(--cc-ink);
+}
+
+.mf-cc-compact-chiprow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mf-cc-compact-chiprow .mf-cc-chip {
+  align-self: auto;
+}
+
+.mf-cc-compact-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mf-cc-compact .mf-cc-face-number {
+  font-size: 0.8rem;
+}
+
+.mf-cc-compact .mf-brand {
+  font-size: 1rem;
+}
+
+/* Status Chips */
+.mf-inv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.1));
+  background: var(--mf-surface-2, #16181c);
+  color: var(--mf-ink-secondary, #a1a8b5);
+  white-space: nowrap;
+}
+
+.mf-inv-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.mf-inv-status.is-paid {
+  color: var(--mf-inflow, #22c55e);
+  border-color: rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.mf-inv-status.is-overdue {
+  color: var(--mf-outflow, #f43f5e);
+  border-color: rgba(244, 63, 94, 0.28);
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.mf-inv-status.is-closed {
+  color: var(--mf-caution, #fbbf24);
+  border-color: rgba(251, 191, 36, 0.25);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.mf-inv-status.is-open {
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.25);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+[data-bs-theme="light"] .mf-inv-status.is-open {
+  color: #2563eb;
+}
+
+/* Status chip legível sobre qualquer cor do cartão */
+.mf-cc-compact .mf-inv-status,
+.mf-cd-hero-top .mf-inv-status {
+  background: rgba(0, 0, 0, 0.32);
+  border-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+.mf-cc-compact .mf-inv-status.is-paid,
+.mf-cd-hero-top .mf-inv-status.is-paid { color: #4ade80; }
+.mf-cc-compact .mf-inv-status.is-overdue,
+.mf-cd-hero-top .mf-inv-status.is-overdue { color: #fb7185; }
+.mf-cc-compact .mf-inv-status.is-closed,
+.mf-cd-hero-top .mf-inv-status.is-closed { color: #fcd34d; }
+[data-bs-theme] .mf-cc-compact .mf-inv-status.is-open,
+.mf-cc-compact .mf-inv-status.is-open,
+[data-bs-theme] .mf-cd-hero-top .mf-inv-status.is-open,
+.mf-cd-hero-top .mf-inv-status.is-open { color: #93c5fd; }
+
+/* ==========================================================
+   Dedicated Card Detail Page (card-detail.html)
+   ========================================================== */
+.mf-cd-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mf-ink-secondary);
+  text-decoration: none;
+  padding: 0.4rem 0.75rem 0.4rem 0.45rem;
+  border-radius: 8px;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.mf-cd-back-link:hover {
+  color: var(--mf-ink);
+  background: var(--mf-surface-hover);
+}
+
+.mf-cd-hero {
+  --cc-bg: linear-gradient(135deg, #4a505c 0%, #2b2f37 55%, #181a1f 100%);
+  --cc-ink: #f5f6f8;
+  --cc-ink-soft: rgba(245, 246, 248, 0.72);
+  position: relative;
+  border-radius: 18px;
+  border: 0;
+  background: var(--cc-bg);
+  color: var(--cc-ink);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 14px 32px -18px rgba(0, 0, 0, 0.75);
+}
+
+/* Brilho de plástico, igual aos cartões da grade */
+.mf-cd-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, 0.16) 0%, transparent 55%),
+    linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 50%, transparent 60%);
+  pointer-events: none;
+}
+
+.mf-cd-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.4rem 0;
+}
+
+.mf-cd-hero-id {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.mf-cd-hero-title {
+  font-size: clamp(1.08rem, 2vw, 1.32rem);
+  font-weight: 700;
+  color: var(--cc-ink);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.mf-cd-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--cc-ink-soft);
+  margin-top: 0.25rem;
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+}
+
+.mf-cd-hero-chiprow {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1.1rem 1.4rem 0;
+}
+
+.mf-cd-hero-chiprow .mf-cc-chip {
+  width: 42px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+.mf-cd-hero-chiprow .mf-cc-contactless {
+  font-size: 0.95rem;
+}
+
+.mf-cd-hero-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.4rem 1.2rem;
+}
+
+.mf-cd-hero-bottom .mf-cc-face-number {
+  font-size: clamp(0.86rem, 1.6vw, 1.02rem);
+  letter-spacing: 0.1em;
+}
+
+.mf-cd-hero-bottom .mf-brand {
+  font-size: 1.3rem;
+}
+
+/* Botões e selos legíveis sobre a cor do cartão */
+.mf-cd-hero #cdEditCardBtn {
+  color: var(--cc-ink);
+  border-color: color-mix(in srgb, var(--cc-ink) 35%, transparent);
+  background: color-mix(in srgb, var(--cc-ink) 8%, transparent);
+}
+
+.mf-cd-hero #cdEditCardBtn:hover,
+.mf-cd-hero #cdEditCardBtn:focus-visible {
+  color: var(--cc-ink);
+  border-color: color-mix(in srgb, var(--cc-ink) 55%, transparent);
+  background: color-mix(in srgb, var(--cc-ink) 16%, transparent);
+}
+
+.mf-cd-hero #cdOpenFinanceBadge {
+  background: rgba(0, 0, 0, 0.32) !important;
+  color: #f5f6f8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* A faixa de meses continua como painel normal, abaixo da face do cartão */
+.mf-cd-hero .mf-cd-months-strip {
+  color: var(--mf-ink);
+  border-top: 1px solid color-mix(in srgb, var(--cc-ink) 14%, transparent);
+}
+
+.mf-cd-months-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.75rem 1.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--mf-surface-2);
+}
+
+.mf-cd-months-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.mf-cd-month-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  flex: 1 0 112px;
+  min-width: 112px;
+  min-height: 54px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--mf-rule);
+  background: var(--mf-surface);
+  color: var(--mf-ink-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.mf-cd-month-pill:hover {
+  border-color: var(--mf-rule-strong);
+  color: var(--mf-ink);
+}
+
+.mf-cd-month-pill.is-active {
+  border-color: var(--mf-accent-rose, #f43f5e);
+  background: rgba(244, 63, 94, 0.08);
+  color: var(--mf-ink);
+}
+
+.mf-cd-month-pill-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.mf-cd-month-pill-val {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--mf-ink);
+}
+
+.mf-cd-month-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mf-ink-muted);
+}
+
+.mf-cd-month-dot.is-paid { background: var(--mf-inflow); }
+.mf-cd-month-dot.is-overdue { background: var(--mf-outflow); }
+.mf-cd-month-dot.is-closed { background: var(--mf-caution); }
+.mf-cd-month-dot.is-open { background: #60a5fa; }
+
+.mf-cd-paid-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.8rem 1.25rem;
+  border-radius: var(--mf-radius-panel, 14px);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.08);
+  color: var(--mf-inflow);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.mf-cd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 991.98px) {
+  .mf-cd-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mf-cd-panel {
+  border-radius: var(--mf-radius-panel, 14px);
+  border: 1px solid var(--mf-rule);
+  background: var(--mf-surface);
+  overflow: hidden;
+}
+
+.mf-cd-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--mf-rule);
+}
+
+.mf-cd-tx-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 210px);
+  gap: 0.6rem;
+  padding: 0.8rem 1.25rem;
+  border-bottom: 1px solid var(--mf-rule);
+  background: var(--mf-surface-2);
+}
+
+@media (max-width: 575.98px) {
+  .mf-cd-tx-filters {
+    grid-template-columns: 1fr;
+  }
+  .mf-cd-hero-top,
+  .mf-cd-months-strip,
+  .mf-cd-panel-head,
+  .mf-cd-tx-filters {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+.mf-cd-day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.75rem 1.25rem 0.35rem;
+}
+
+.mf-cd-day-num {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--mf-ink);
+}
+
+.mf-cd-day-week {
+  font-size: 0.75rem;
+  color: var(--mf-ink-muted);
+}
+
+.mf-cd-tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.78rem 1.25rem;
+  border-top: 1px solid var(--mf-rule);
+  transition: background-color 0.12s ease;
+}
+
+.mf-cd-tx-row:hover {
+  background: var(--mf-surface-hover);
+}
+
+.mf-cd-tx-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mf-cd-tx-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mf-cd-tx-desc {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--mf-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mf-cd-tx-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  font-size: 0.74rem;
+  color: var(--mf-ink-muted);
+  margin-top: 0.14rem;
+}
+
+.mf-cd-tx-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.mf-cd-tx-amount {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--mf-ink);
+  white-space: nowrap;
+}
+
+.mf-cd-tx-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 1.25rem;
+  border-top: 1px solid var(--mf-rule);
+  background: var(--mf-surface-2);
+  font-size: 0.82rem;
+}
+
+/* Category Breakdown Sidebar (Pluggy-style bars) */
+.mf-cd-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem 1.25rem;
+}
+
+.mf-cd-cat-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.35rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mf-cd-cat-btn:hover,
+.mf-cd-cat-btn.is-active {
+  background: var(--mf-surface-2);
+  border-color: var(--mf-rule);
+}
+
+.mf-cd-cat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.mf-cd-cat-name {
+  font-weight: 600;
+  color: var(--mf-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mf-cd-cat-val {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-weight: 600;
+  color: var(--mf-ink-secondary);
+  white-space: nowrap;
+}
+
+.mf-cd-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--mf-surface-2);
+  overflow: hidden;
+}
+
+.mf-cd-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mf-accent-rose, #f43f5e);
+}
+
+.mf-inst-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--mf-surface-2, #16181c);
+  border: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.1));
+  color: var(--mf-ink-secondary, #a1a8b5);
+}
+
+.mf-purchase-preview {
+  padding: 0.7rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid var(--mf-rule, rgba(255, 255, 255, 0.1));
+  background: var(--mf-surface-2, #16181c);
+  font-size: 0.82rem;
+  color: var(--mf-ink-secondary, #a1a8b5);
+}
+
+.mf-purchase-preview strong {
+  color: var(--mf-ink, #f4f4f6);
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+}
+
+/* ==========================================================
+   Compact Mini Card Preview inside Create/Edit Modal only
+   ========================================================== */
+.mf-cc-preview-wrap {
+  max-width: 260px;
+  margin: 0 auto 1rem;
+}
+
+.mf-cc-face {
+  --cc-bg: linear-gradient(135deg, #3a3f4a 0%, #23262d 55%, #15171b 100%);
+  --cc-ink: #f5f6f8;
+  --cc-ink-soft: rgba(245, 246, 248, 0.72);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.7 / 1;
+  border-radius: 12px;
+  padding: 6.5% 7.5%;
+  background: var(--cc-bg);
+  color: var(--cc-ink);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 10px 24px -14px rgba(0, 0, 0, 0.7);
+  user-select: none;
+}
+
+.mf-cc-face-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mf-cc-face-name {
+  font-weight: 700;
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mf-cc-contactless {
+  transform: rotate(90deg);
+  font-size: 0.78rem;
+  color: var(--cc-ink-soft);
+}
+
+.mf-cc-chip {
+  align-self: center;
+  width: 34px;
+  height: 24px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #f3dc9a 0%, #c9a24e 45%, #f0d488 70%, #b48a3a 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.mf-cc-face-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mf-cc-face-number {
+  font-family: var(--mf-font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  color: var(--cc-ink);
+}
+
+.mf-brand {
+  flex-shrink: 0;
+  line-height: 1;
+  color: var(--cc-ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.mf-brand-mc { display: inline-flex; align-items: center; }
+.mf-brand-mc i { width: 1.35em; height: 1.35em; border-radius: 50%; display: block; }
+.mf-brand-mc i:first-child { background: #eb001b; }
+.mf-brand-mc i:last-child { background: #f79e1b; margin-left: -0.5em; opacity: 0.92; }
+.mf-brand-visa { font-style: italic; }
+.mf-brand-amex { font-size: 0.65rem; padding: 0.25em 0.45em; border-radius: 4px; background: #2e77bb; color: #fff; }
+.mf-brand-hiper { font-size: 0.65rem; font-style: italic; padding: 0.2em 0.45em; border-radius: 4px; background: #b3131b; color: #fff; }
+
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-graphite { --cc-bg: linear-gradient(135deg, #4a505c 0%, #2b2f37 55%, #181a1f 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-black { --cc-bg: linear-gradient(135deg, #2a2a2c 0%, #0d0d0e 60%, #000 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-carbon { --cc-bg: linear-gradient(135deg, #34373d 0%, #1a1b1e 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-platinum { --cc-bg: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 100%); --cc-ink: #1e2228; --cc-ink-soft: rgba(30, 34, 40, 0.6); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-gold { --cc-bg: linear-gradient(135deg, #f6e3a8 0%, #c89d3e 100%); --cc-ink: #2c2210; --cc-ink-soft: rgba(44, 34, 16, 0.6); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-amber { --cc-bg: linear-gradient(135deg, #c98a4b 0%, #6d3e19 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-purple { --cc-bg: linear-gradient(135deg, #a64ee8 0%, #6d08b1 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-violet { --cc-bg: linear-gradient(135deg, #4b1f78 0%, #190829 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-orange { --cc-bg: linear-gradient(135deg, #ff9a3c 0%, #d95a00 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-orange-blue { --cc-bg: linear-gradient(135deg, #ec7000 0%, #0f2a66 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-red { --cc-bg: linear-gradient(135deg, #f0444a 0%, #9c0524 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-crimson { --cc-bg: linear-gradient(135deg, #8c1d2f 0%, #3d0912 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-yellow { --cc-bg: linear-gradient(135deg, #ffe873 0%, #e0b800 100%); --cc-ink: #1d2a5c; --cc-ink-soft: rgba(29, 42, 92, 0.65); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-blue { --cc-bg: linear-gradient(135deg, #2b7de9 0%, #003e74 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-indigo { --cc-bg: linear-gradient(135deg, #24345e 0%, #090e20 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-sky { --cc-bg: linear-gradient(135deg, #7fd8ff 0%, #0089c4 100%); --cc-ink: #0b2540; --cc-ink-soft: rgba(11, 37, 64, 0.62); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-green { --cc-bg: linear-gradient(135deg, #3ad17f 0%, #0c8a47 100%); }
+:is(.mf-cc-face, .mf-cc-compact, .mf-cd-hero).theme-emerald { --cc-bg: linear-gradient(135deg, #0f6b55 0%, #052c23 100%); }
+
+/* Color Swatches */
+.mf-cc-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 0.45rem;
+}
+
+.mf-cc-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.2rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mf-ink-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.mf-cc-swatch:hover { background: var(--mf-surface-2); }
+.mf-cc-swatch.is-active {
+  border-color: var(--mf-ink);
+  color: var(--mf-ink);
+  font-weight: 600;
+}
+
+.mf-cc-swatch-card {
+  display: block;
+  width: 48px;
+  height: 28px;
+  border-radius: 5px;
+  background: var(--cc-stripe, #525866);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}

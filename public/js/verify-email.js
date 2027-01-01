@@ -3,6 +3,7 @@ const token = params.get("token");
 
 const status = document.getElementById("status");
 const statusIcon = document.getElementById("statusIcon");
+const statusBrandLoader = document.getElementById("statusBrandLoader");
 const statusTitle = document.getElementById("statusTitle");
 const pageSubtitle = document.getElementById("pageSubtitle");
 const resendContainer = document.getElementById("resend-container");
@@ -12,8 +13,9 @@ const emailInput = document.getElementById("email");
 
 // Função para mostrar o estado de sucesso
 function showSuccessState() {
+  if (statusBrandLoader) statusBrandLoader.classList.add("d-none");
   statusIcon.className = "fa-solid fa-check-circle fa-3x";
-  statusIcon.style.color = "var(--success-color)";
+  statusIcon.style.color = "var(--mf-inflow, var(--success-color, #34d399))";
   statusTitle.textContent = "Email verificado!";
   pageSubtitle.textContent = "Verificação concluída";
   status.textContent = "Redirecionando para o login...";
@@ -21,8 +23,9 @@ function showSuccessState() {
 
 // Função para mostrar o estado de erro
 function showErrorState(message, showResend = true) {
+  if (statusBrandLoader) statusBrandLoader.classList.add("d-none");
   statusIcon.className = "fa-solid fa-exclamation-circle fa-3x";
-  statusIcon.style.color = "var(--warning-color)";
+  statusIcon.style.color = "var(--mf-caution, var(--warning-color, #fbbf24))";
   statusTitle.textContent = "Verificação falhou";
   pageSubtitle.textContent = "Verificação necessária";
   status.textContent = message;
@@ -34,16 +37,21 @@ function showErrorState(message, showResend = true) {
 
 // Função para mostrar o estado de carregamento
 function showLoadingState() {
-  statusIcon.className = "fa-solid fa-circle-notch fa-spin fa-3x";
-  statusIcon.style.color = "var(--primary-blue)";
+  if (statusBrandLoader) {
+    statusBrandLoader.classList.remove("d-none");
+    statusIcon.className = "d-none";
+  } else {
+    statusIcon.className = "fa-solid fa-circle-notch fa-spin fa-3x";
+    statusIcon.style.color = "var(--mf-ink-muted)";
+  }
   statusTitle.textContent = "Verificando seu email";
   pageSubtitle.textContent = "Verificação em andamento";
-  status.textContent = "Aguarde enquanto verificamos seu token...";
+  status.textContent = "Aguarde enquanto confirmamos seu e-mail...";
 }
 
 // Verificação inicial
 if (!token) {
-  showErrorState("Token de verificação não encontrado na URL.", true);
+  showErrorState("Este link de confirmação está incompleto. Abra o link recebido por e-mail novamente.", true);
   instructionText.textContent = "Link de verificação incompleto";
   
   showAlert(
@@ -54,7 +62,7 @@ if (!token) {
 } else {
   showLoadingState();
   
-  apiFetch(`/auth/verify-email?token=${token}`)
+  apiFetch(`/auth/verify-email?token=${encodeURIComponent(token)}`)
     .then(() => {
       showSuccessState();
       
@@ -65,16 +73,16 @@ if (!token) {
       );
 
       setTimeout(() => {
-        window.location.href = "index.html";
+        window.location.href = "login.html";
       }, 2000);
     })
     .catch((err) => {
-      const errorMessage = err.message || "Token inválido ou expirado";
+      const errorMessage = err.message || "Este link expirou ou não é mais válido. Peça um novo.";
       showErrorState(errorMessage, true);
-      instructionText.textContent = "Seu token expirou ou é inválido";
+      instructionText.textContent = "Este link expirou ou não é mais válido";
       
       showAlert(
-        "Token expirado. Você pode reenviar o email",
+        "Este link expirou. Você pode reenviar o e-mail de confirmação.",
         "danger",
         "circle-xmark"
       );
@@ -106,6 +114,7 @@ resendBtn.addEventListener("click", async () => {
   }
 
   setLoading(resendBtn, true);
+  let countdownStarted = false;
 
   try {
     await apiFetch("/auth/resend-verification", {
@@ -118,19 +127,18 @@ resendBtn.addEventListener("click", async () => {
       "success",
       "paper-plane"
     );
-    
-    // Atualiza a UI após reenvio bem-sucedido
+
+    countdownStarted = true;
     instructionText.innerHTML = '<i class="fa-solid fa-check-circle me-2 text-success"></i> Email enviado! Verifique sua caixa de entrada.';
     emailInput.disabled = true;
     resendBtn.disabled = true;
     resendBtn.innerHTML = '<i class="fa-solid fa-clock me-2"></i> Aguarde 60 segundos';
-    
-    // Timer de 60 segundos
+
     let seconds = 60;
     const countdown = setInterval(() => {
       seconds--;
       resendBtn.innerHTML = `<i class="fa-solid fa-clock me-2"></i> Aguarde ${seconds}s`;
-      
+
       if (seconds <= 0) {
         clearInterval(countdown);
         emailInput.disabled = false;
@@ -139,7 +147,6 @@ resendBtn.addEventListener("click", async () => {
         instructionText.textContent = "Precisa de outro email?";
       }
     }, 1000);
-    
   } catch (err) {
     showAlert(
       err.message || "Erro ao reenviar email",
@@ -147,7 +154,9 @@ resendBtn.addEventListener("click", async () => {
       "triangle-exclamation"
     );
   } finally {
-    setLoading(resendBtn, false);
+    if (!countdownStarted) {
+      setLoading(resendBtn, false);
+    }
   }
 });
 

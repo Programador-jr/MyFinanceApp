@@ -51,32 +51,12 @@ body::before{
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ===== CABEÇALHO ===== */
-h3{
-  color: var(--text-light);
-  font-weight: 700;
-  padding-bottom: 10px;
-  margin-bottom: 0;
-  position: relative;
-  display: inline-block;
-}
-
-h3::after{
-  content:'';
-  position:absolute;
-  bottom:0;
-  left:0;
-  width:60px;
-  height:3px;
-  background: linear-gradient(90deg, var(--primary-blue), var(--primary-light));
-  border-radius: 3px;
-}
 
 /* ===== CARDS ===== */
 .card{
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--mf-radius-panel);
   padding: 25px !important;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(10px);
@@ -85,20 +65,19 @@ h3::after{
 
 /* ===== INPUTS ===== */
 .form-control, .form-select{
-  background: rgba(15, 23, 42, 0.7);
-  border: 2px solid var(--border-color);
+  background-color: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border-color);
   color: var(--text-light);
   border-radius: 10px;
   padding: 12px 16px;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
   font-size: 15px;
 }
 
 .form-control:focus, .form-select:focus{
-  background: rgba(15, 23, 42, 0.9);
+  background-color: rgba(15, 23, 42, 0.9);
   border-color: var(--primary-blue);
   box-shadow: 0 0 0 3px rgba(var(--primary-blue-rgb), 0.15);
-  transform: translateY(-1px);
   color: var(--text-light);
 }
 
@@ -212,7 +191,7 @@ h3::after{
 .modal-content{
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--mf-radius-panel);
   backdrop-filter: blur(15px);
 }
 
@@ -263,8 +242,8 @@ h3::after{
 
 [data-bs-theme="light"] .form-control,
 [data-bs-theme="light"] .form-select{
-  background: #fff;
-  border: 2px solid #e2e8f0;
+  background-color: #fff;
+  border: 1px solid #cbd5e1;
   color: #1e293b;
 }
 
